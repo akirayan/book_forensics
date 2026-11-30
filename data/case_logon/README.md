@@ -1,4 +1,4 @@
-# case_logon — ログオンの痕跡（コンソール / RDP / セッション）ログサンプル
+# case_logon — ログオンの痕跡（コンソール / RDP / SMB / SSH / セッション）ログサンプル
 
 書籍『デジタル・フォレンジックの原理』第6部「ログオンの痕跡」のハンズオン用に用意した、**Windows 11（日本語）での各種ログオンを観察したときのログ**です。すべて検証用 VM（`WIN11JA114`）から採取したもので、実在の個人情報・資格情報は含まれていません。
 
@@ -6,6 +6,8 @@
 
 - **コンソールログオン**（`Security_console.evtx`）——物理/ローカルの対話ログオン。
 - **RDP ログオン**（`Security_rdp_*.evtx`）——3 クライアント（Windows `mstsc` / macOS / Linux `xfreerdp`）からの RDP と、乗っ取り検証。
+- **ネットワークログオン / SMB**（`Security_smb_normal.evtx`）——共有アクセス（Type=3）と、File Share 監査でしか残らない `5140`/`5145`。
+- **SSH ログイン**（`Security_ssh_normal.evtx` ＋ `OpenSSH_Operational.evtx`）——Security が接続元を記録せず、sshd 専用ログにしか残らない。2 ログのクロスソース。
 - **セッションそのもの**（`RCM.evtx` / `LSM.evtx`）——Security の監査設定とは独立に残る TerminalServices のセッションログ。
 
 ## ファイル
@@ -16,6 +18,9 @@
 | `Security_rdp_normal.evtx` | Windows（`mstsc`）と macOS からの RDP。clean、198 件 |
 | `Security_rdp_linux.evtx` | Kali Linux の `xfreerdp` からの RDP。clean、80 件 |
 | `Security_rdp_takeover2.evtx` | 乗っ取り検証（コンソール→ロック/解除→RDP 乗っ取り→取り戻し）。**前半は監査オフ、後半は「Other Logon/Logoff Events」監査オンで同じ操作を再現**。clean、343 件 |
+| `Security_smb_normal.evtx` | SMB 共有アクセス（Type=3）。Windows `net use`（EN121）/ Linux `smbclient`（kali081）＋失敗。**File Share 監査追加で `5140`/`5145`（`secret.txt` 読取）も収録**。clean、135 件 |
+| `Security_ssh_normal.evtx` | SSH ログイン（Windows OpenSSH）。3 クライアント＋localhost のパスワード/公開鍵成功＋失敗。本命セッションは Type=8（パスワード）/ Type=3（公開鍵）。clean、251 件 |
+| `OpenSSH_Operational.evtx` | sshd 専用ログ（Event `4`）。接続元 IP・認証方式・公開鍵指紋を収録。**クリアしておらず 2026-01-12〜11-30 の約10か月**（旧ホスト名 `DESKTOP-OEK698C` の記録も残る）。clean、134 件 |
 | `RCM.evtx` | TerminalServices-RemoteConnectionManager の Operational ログ（RDP 認証成功 `1149` ×11）。原名 `Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx` |
 | `LSM.evtx` | TerminalServices-LocalSessionManager の Operational ログ（`21/22/23/24/25/40`）。**2026-01-12〜11-27 の約10か月**・console/RDP 両方。原名 `Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx` |
 
@@ -29,12 +34,16 @@ Security 系は `wevtutil epl`（エクスポート）で取り出している�
 | `Security_rdp_normal.evtx` | `f24601b77ee66a06006170162ff6f2034908c7f6eed0cc9060252132c1953756` |
 | `Security_rdp_linux.evtx` | `9d4936755c6f120ffe4f54f749a477a83fbc6ba4a3b4583fcd154006ec4b5398` |
 | `Security_rdp_takeover2.evtx` | `37d6eb549907cf6f963e7ba53d3baa472a3b64a07d83b5f8c43aa117db275b54` |
+| `Security_smb_normal.evtx` | `7ddb4be07674fe90f7c0dbd4739bd2d1b863110db5bc2c833f91bcbcaab5a544` |
+| `Security_ssh_normal.evtx` | `721d1a801e4728b73fb3d1b506a765d5e2acce63c560e4006ce4c04522c197af` |
+| `OpenSSH_Operational.evtx` | `9c295c87d3aaa126e2d19de99ed9b5c25ef36a2e3eecf221b5058b9502ff1a04` |
 | `RCM.evtx` | `2b876ca7c995bad8ce455a9436d08a432f8c6fa956256e83576d9db77fc9cb1f` |
 | `LSM.evtx` | `d4c0beb7d0b33f0accbda4b94bca69a79bbfbad0faa51f82ef2bcfd6b2635a17` |
 
 ```bash
 shasum -a 256 Security_console.evtx Security_rdp_normal.evtx Security_rdp_linux.evtx \
-              Security_rdp_takeover2.evtx RCM.evtx LSM.evtx
+              Security_rdp_takeover2.evtx Security_smb_normal.evtx \
+              Security_ssh_normal.evtx OpenSSH_Operational.evtx RCM.evtx LSM.evtx
 ```
 
 ---
@@ -133,6 +142,39 @@ RDP の 4624 には **2 種類の LogonType** が現れる。時刻は UTC。
 
 ---
 
+## D. SMB ネットワークログオン（`Security_smb_normal.evtx`）
+
+共有ホスト `WIN11JA114` に `C:\share`（共有名 `labshare`、`secret.txt` を同梱）を置き、2 クライアントからアクセスした。**「ファイルの共有」「詳細なファイル共有」監査を追加有効化**（`{0CCE9224}` / `{0CCE9244}`）している点が肝。
+
+- `WIN11EN121`（172.16.28.121、Windows `net use`）
+- `kali081`（172.16.28.81、Linux `smbclient`）
+
+| Event ID | 意味 | このサンプルでの内容 |
+|---|---|---|
+| `4624` | ログオン成功 | **Type=3**（ネットワーク）。`NtLmSsp`/`NTLM V2`、対話セッション無し・UAC ペア無し（`linked_id=0x0`） |
+| `4625` | ログオン失敗 | `testuser` 誤パス ×4（`0xC000006A`）、`endoaki` 誤パス、`admin` 不在（`0xC0000064`） |
+| `5140` | 共有へのアクセス | `\\*\labshare`（→`c:\share`）・`IPC$` へ、接続元 IP 付き |
+| `5145` | 詳細なファイル共有 | **`RelativeTargetName=secret.txt`** の読取（`AccessMask=0x120089`）。一覧（`dir`）はルート＋`%%4416 %%4423` |
+
+- **WorkstationName はクライアント次第**——Windows `net use`＝`WIN11EN121`、Linux `smbclient`＝`KALI081`（ともに大文字）。確実な接続元は `IpAddress`。
+- **「誰が入ったか」（`4624`）と「何に触れたか」（`5140`/`5145`）は別の監査**。File Share 監査を足さないと後者は 1 件も残らない。
+
+## E. SSH ログイン（`Security_ssh_normal.evtx` ＋ `OpenSSH_Operational.evtx`）
+
+`WIN11JA114` の OpenSSH Server へ、3 クライアント＋localhost からパスワード/公開鍵でログインした。**Security と sshd 専用ログ（OpenSSH/Operational）の 2 本**を合わせて読む。
+
+| Event | ログ | 役割 |
+|---|---|---|
+| `4624`/`4625`（`sshd-session.exe`） | Security | ユーザー・LogonType・時刻。**接続元 IP は空（`-`）・WS は自分（`WIN11JA114`）** |
+| Event `4` | OpenSSH/Operational | `Accepted/Failed password`・`Accepted publickey … RSA SHA256:…`・接続元 IP・切断 |
+
+- **1 回の SSH ログイン＝複数の `4624`**：`sshd_NNNNN`（仮想アカウント）の **Type=5**、使い捨ての **Type=3**（MSV1\_0、直後に `4634`）、そして本命セッション。
+- **本命の LogonType が認証方式を映す**——パスワード＝**Type=8**（NetworkCleartext）、公開鍵＝**Type=3**（MSV1\_0・持続）。
+- **接続元 IP・認証方式・公開鍵指紋は Security に無く OpenSSH/Operational にしかない**。両ログを時刻で突き合わせて 1 セッションが完成する（例：Security の本命 Type=8 `08:39:22` ↔ OpenSSH `Accepted password … from 172.16.28.1`）。
+- `OpenSSH_Operational.evtx` はクリアしていないので、**2026-01-12 のパスワードログイン**（旧ホスト名 `DESKTOP-OEK698C` 時代）まで遡れる——Security をクリアしても sshd 自身のログは連動して消えない。
+
+---
+
 ## 読み解きの入口（Linux / macOS）
 
 書籍で自作した `evtx_decode` での例。EventViewer の「イベント ID でフィルタ」は `-e`、「詳細タブの XML 表示」は `-x` に対応する。
@@ -156,6 +198,16 @@ dfir_session_timeline.sh RCM.evtx.csv LSM.evtx.csv
 
 # Security からログオン一覧（表）を作る
 e2c.sh -s Security_console.evtx | dfir_session_list.sh
+
+# SMB：どのファイルに触れたか（5145 の RelativeTargetName）
+evtx_decode -c -e 5145 Security_smb_normal.evtx | \
+  awk -F',' '{split($10,f,"|"); \
+    printf "%s  IP=%-13s file=%s\n", substr($3,12,8), f[6], f[8]}'
+
+# SSH：接続元 IP・認証方式は OpenSSH 側にしかない（Security は空）
+evtx_decode -c OpenSSH_Operational.evtx | \
+  awk -F',' '$10 ~ /Accepted/ {m=$10; sub(/.*Accepted /,"",m); sub(/ port.*/,"",m); \
+    print substr($3,12,8)"  "m}'
 ```
 
 標準の `wevtutil` / PowerShell でも読める。
