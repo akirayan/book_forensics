@@ -1,39 +1,137 @@
-# case_logon — コンソールログオンの Security ログサンプル
+# case_logon — ログオンの痕跡（コンソール / RDP / セッション）ログサンプル
 
-書籍『デジタル・フォレンジックの原理』の「コンソールログオンを観察する」章（第6部）のハンズオン用に用意した、**Windows 11（日本語）でコンソールログオンを観察したときの Security イベントログ**です。
+書籍『デジタル・フォレンジックの原理』第6部「ログオンの痕跡」のハンズオン用に用意した、**Windows 11（日本語）での各種ログオンを観察したときのログ**です。すべて検証用 VM（`WIN11JA114`）から採取したもので、実在の個人情報・資格情報は含まれていません。
 
-検証用 Windows 11 VM（`WIN11JA114`）で、Security ログをクリア（Event 1102）してから、わざとログオンを失敗させ、正しくログオン・ログオフし、標準ユーザー `testuser` を作成する——という一連の操作を記録したものです。実在の個人情報・資格情報は含まれていません（ログオン失敗の素材として用いたユーザー名 `root` / `admin` / `kanri` は実在しないアカウントで、Security ログにパスワードは残りません）。
+このフォルダは 3 つの観点をまとめている。
+
+- **コンソールログオン**（`Security_console.evtx`）——物理/ローカルの対話ログオン。
+- **RDP ログオン**（`Security_rdp_*.evtx`）——3 クライアント（Windows `mstsc` / macOS / Linux `xfreerdp`）からの RDP と、乗っ取り検証。
+- **セッションそのもの**（`RCM.evtx` / `LSM.evtx`）——Security の監査設定とは独立に残る TerminalServices のセッションログ。
 
 ## ファイル
 
-| ファイル                | 内容                                                      |
-|-------------------------|-----------------------------------------------------------|
-| `Security_console.evtx` | `wevtutil epl` でエクスポートした Security ログ（clean、304 件） |
+| ファイル | 内容 |
+|---|---|
+| `Security_console.evtx` | コンソールログオン観察（`1102` クリア→失敗→成功→`testuser` 作成）。clean、304 件 |
+| `Security_rdp_normal.evtx` | Windows（`mstsc`）と macOS からの RDP。clean、198 件 |
+| `Security_rdp_linux.evtx` | Kali Linux の `xfreerdp` からの RDP。clean、80 件 |
+| `Security_rdp_takeover2.evtx` | 乗っ取り検証（コンソール→ロック/解除→RDP 乗っ取り→取り戻し）。**前半は監査オフ、後半は「Other Logon/Logoff Events」監査オンで同じ操作を再現**。clean、343 件 |
+| `RCM.evtx` | TerminalServices-RemoteConnectionManager の Operational ログ（RDP 認証成功 `1149` ×11）。原名 `Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx` |
+| `LSM.evtx` | TerminalServices-LocalSessionManager の Operational ログ（`21/22/23/24/25/40`）。**2026-01-12〜11-27 の約10か月**・console/RDP 両方。原名 `Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx` |
 
-`wevtutil epl`（エクスポート）で取り出しているため、ヘッダは正規化されており `flags=0x00(clean)` です。
+Security 系は `wevtutil epl`（エクスポート）で取り出しているため、ヘッダは正規化されており `flags=0x00(clean)` です。
 
 ## 完全性の検証
 
-| 対象                    | SHA-256 |
-|-------------------------|---------|
+| 対象 | SHA-256 |
+|---|---|
 | `Security_console.evtx` | `9e8032215ac659f711ff1edfe82eaa9f438f8ce523289cb850b281adcd66be67` |
+| `Security_rdp_normal.evtx` | `f24601b77ee66a06006170162ff6f2034908c7f6eed0cc9060252132c1953756` |
+| `Security_rdp_linux.evtx` | `9d4936755c6f120ffe4f54f749a477a83fbc6ba4a3b4583fcd154006ec4b5398` |
+| `Security_rdp_takeover2.evtx` | `37d6eb549907cf6f963e7ba53d3baa472a3b64a07d83b5f8c43aa117db275b54` |
+| `RCM.evtx` | `2b876ca7c995bad8ce455a9436d08a432f8c6fa956256e83576d9db77fc9cb1f` |
+| `LSM.evtx` | `d4c0beb7d0b33f0accbda4b94bca69a79bbfbad0faa51f82ef2bcfd6b2635a17` |
 
 ```bash
-shasum -a 256 Security_console.evtx
-# -> 9e8032215ac659f711ff1edfe82eaa9f438f8ce523289cb850b281adcd66be67
+shasum -a 256 Security_console.evtx Security_rdp_normal.evtx Security_rdp_linux.evtx \
+              Security_rdp_takeover2.evtx RCM.evtx LSM.evtx
 ```
 
-## 含まれる主なイベント
+---
 
-| Event ID | 意味                         | このサンプルでの内容                                   |
-|----------|------------------------------|--------------------------------------------------------|
-| `1102`   | ログのクリア                 | 先頭。観察を楽にするため最初にクリアした記録           |
-| `4625`   | ログオン失敗                 | パスワード違い ×3（SubStatus `0xC000006A`）／ユーザー名違い ×3（`runas` 由来、SubStatus `0xC0000064`） |
-| `4624`   | ログオン成功                 | コンソール（LogonType 2）。UAC により標準／昇格の 2 トークンがペアで記録される |
-| `4672`   | 特別な権限の割り当て         | 昇格トークン側のログオンにのみ付く（標準ユーザー `testuser` には付かない） |
-| `4647`   | 利用者によるサインアウト     | 本人が明示的にログオフした記録                         |
-| `4634`   | ログオフ                     | セッション破棄（付随アカウント・切断を含む）           |
-| `4720` / `4732` | アカウント作成／グループ追加 | `testuser` を作成し `Users` グループへ追加（標準ユーザー。Administrators には入れていない） |
+## A. コンソールログオン（`Security_console.evtx`）
+
+Security ログをクリア（`1102`）してから、わざとログオンを失敗させ、正しくログオン・ログオフし、標準ユーザー `testuser` を作成する——という一連を記録したもの（ログオン失敗の素材に使った `root` / `admin` / `kanri` は実在しないアカウント。パスワードは Security ログに残らない）。
+
+| Event ID | 意味 | このサンプルでの内容 |
+|---|---|---|
+| `1102` | ログのクリア | 先頭。観察を楽にするため最初にクリアした記録 |
+| `4625` | ログオン失敗 | パスワード違い ×3（SubStatus `0xC000006A`）／ユーザー名違い ×3（`runas` 由来、`0xC0000064`） |
+| `4624` | ログオン成功 | コンソール（LogonType 2）。UAC により標準／昇格の 2 トークンがペアで記録される |
+| `4672` | 特別な権限の割り当て | 昇格トークン側のログオンにのみ付く（標準ユーザー `testuser` には付かない） |
+| `4647` | 利用者によるサインアウト | 本人が明示的にログオフした記録 |
+| `4634` | ログオフ | セッション破棄（付随アカウント・切断を含む） |
+| `4720` / `4732` | アカウント作成／グループ追加 | `testuser` を作成し `Users` グループへ追加（標準ユーザー） |
+
+---
+
+## B. RDP ログオン（`Security_rdp_*.evtx`）
+
+検証用 Windows 11 VM（`WIN11JA114`、172.16.28.114）へ、**3 つの異なるクライアント**から RDP 接続したもの。各セッションは切断ではなく**サインアウト**で閉じ、毎回まっさらな新規セッションとして記録している。
+
+- `WIN11EN121`（172.16.28.121、Windows `mstsc`）
+- macOS の RDP クライアント（172.16.28.1）
+- Kali Linux（172.16.28.81、`kali081`）の `xfreerdp`（FreeRDP） ※`Security_rdp_linux.evtx`
+
+### 読みどころ——Type=3 と Type=10
+
+RDP の 4624 には **2 種類の LogonType** が現れる。時刻は UTC。
+
+| 時刻(UTC) | Type | WorkstationName | IpAddress | 意味 |
+|---|---|---|---|---|
+| 08:01:47 / :49 | **3** | `WIN11EN121`（大文字） | 172.16.28.121 | en121（`mstsc`）の NLA 認証。**2 件**（クライアント実装） |
+| 08:01:51 | **10** ×2 | `WIN11JA114` | 172.16.28.121 | RDP 対話セッション（UAC ペア。WS は接続先＝自分） |
+| 08:08:12 | **3** | `-`（空） | 172.16.28.1 | macOS の NLA 認証。**1 件**・WS は空 |
+| 08:08:13 | **10** ×2 | `WIN11JA114` | 172.16.28.1 | RDP 対話セッション（UAC ペア） |
+| 03:04:45 | **3** | `kali081`（小文字） | 172.16.28.81 | `xfreerdp` の NLA 認証（`Security_rdp_linux.evtx`）。**1 件** |
+| 03:04:46 | **10** ×2 | `WIN11JA114` | 172.16.28.81 | RDP 対話セッション（UAC ペア） |
+
+- **Type=10 の `WorkstationName` は接続先自身（`WIN11JA114`）で固定**——接続元の手がかりにならない（罠）。
+- **接続元を確実に指すのは `IpAddress`**。`WorkstationName` は Type=3 にクライアント次第で入る（Windows=実ホスト名大文字／Linux=実ホスト名小文字／macOS=空）。しかも `/client-hostname:` で**詐称可能**なので鵜呑みにしない。
+- **UAC の標準／昇格ペアになるのは Type=10 のみ**（`TargetLinkedLogonId` で相互参照）。Type=3（NLA）はペアではない。
+- 本人のサインアウト `4647` は Type=10 の標準トークン側に出る。
+- 古い `rdesktop` は NLA（CredSSP）非対応で接続できず痕跡自体が残らない。NLA を話せる `xfreerdp` は上記のログを残す。
+
+### `Security_rdp_takeover2.evtx`——通説の訂正＋監査の before/after
+
+「ロック解除や既存セッションへの RDP 再接続は `Type=7`（Unlock）になる」という通説を実データで検証したもの。現在の Windows 11 では**そうならなかった**。**前半（04:xx、監査オフ）**と**後半（05:xx、監査オン）**が 1 本に入っている。
+
+前半（監査オフ）：
+
+| 時刻(UTC) | 操作 | 記録された 4624 |
+|---|---|---|
+| 04:20:53 | コンソールログイン | **Type=2** ×2 |
+| 04:30:18 | ロック→**アンロック** | **Type=2** ×2（Type=7 ではない） |
+| 04:33:38 | `kali081` から RDP で乗っ取り | **Type=3 ＋ Type=10 ×2**（通常の RDP と同じ） |
+| 04:35:25 | コンソールへ取り戻し | **Type=2** ×2 |
+
+- **Type=7 は 1 件も出ない**。`4778`/`4779`・`4800`/`4801` も出ていないが、これは監査サブカテゴリ **「その他のログオン/ログオフ イベント（Other Logon/Logoff Events）」が未有効**だったため（存在しないのではない）。
+- 「乗っ取り」は特別なイベント ID ではなく、**ログオフを挟まず Type=2 と Type=3/10 が交互に積み上がる時系列**（＋デスクトップの継続）として現れる。
+
+後半（監査オンで同じ操作を再現）：
+
+| 時刻(UTC) | 記録 |
+|---|---|
+| 05:11:17 / 05:12:07 | `4800`（ロック）/ `4801`（アンロック） LogonId=`0x16156b4` |
+| 05:14:14 | `4779` 切断 `Session=Console` LogonId=`0x16156b4` |
+| 05:14:15 | `4778` 再接続 `Session=RDP-Tcp#0` **Client=`kali081`/`172.16.28.81`** LogonId=`0x16156b4` |
+| 05:15:21 / :22 | `4779`（RDP-Tcp#0 切断）→ `4778`（Console 再接続） |
+
+- **同一 `LogonId 0x16156b4`（＝セッション ID 5）が Console↔RDP-Tcp#0 を渡り歩く**＝乗っ取りの明示。`4778` が攻撃側の `ClientName`/`ClientAddress` を名指しする。
+- それでも **`Type=7` は 0 件**（アンロックは `4801`＋`Type=2`）。増えたのは `4778/4779/4800/4801` であって通説の `Type=7` ではない。
+- `auditpol` 変更自体が `4719`（監査ポリシー変更）として残る。
+- 教訓：痕跡が「無い」と結論する前に、そのイベントが監査対象だったか（`auditpol /get /category:*`）を確かめる。
+
+---
+
+## C. RCM / LSM——Security.evtx の外側からセッションを見る
+
+`RCM.evtx` / `LSM.evtx` は、`Security.evtx` の**監査設定とは独立**して RDP・セッションの痕跡を残す 2 本の Operational ログ。`4624` が 1 件も無くても、ここにセッションの流れが残る。
+
+- `RCM.evtx`（RemoteConnectionManager）＝ **RDP 認証成功 `1149`**（`ユーザー名｜接続元 IP`）。RDP 経路の起点。
+- `LSM.evtx`（LocalSessionManager）＝ セッションの開始/終了。`21`(ログオン)/`22`(シェル開始)/`23`(ログオフ)/`24`(切断)/`25`(再接続)/`40`(完全終了)。ペイロードは `ユーザー名｜セッションID｜接続元(IP または「ローカル」)`。
+
+この 2 本は `WIN11JA114` のフルイメージから採取し、`2026-01-12` から `2026-11-27` までの**約10か月**ぶんが残っている。RDP ログオンは 5 件、**コンソール（ローカル）ログオンは 26 件**。だから次の 2 点を同じデータで確かめられる。
+
+1. **RDP のセッション再構成**——`1149`(RCM) → `21`→`22`→`23`→`40`(LSM) を 1 本に束ねる。本書の `dfir_session_timeline.sh` がこれを自動化する。
+2. **Security.evtx の外側**——`Security_*.evtx` は数十分〜数時間ぶんだが、LSM には**10か月前（1月）のコンソールログオン**まで残る。しかも LSM はログオン当時のホスト名を保持するので、この端末が `DESKTOP-2KOGNIP`（初期セットアップ）→ `DESKTOP-OEK698C` → `WIN11JA114` と改名されてきた**来歴**まで読める。
+
+> ファイル名は短く `RCM.evtx` / `LSM.evtx` にしているが、**実端末での原名**は
+> `Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx` /
+> `Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx`
+> であり、`%SystemRoot%\System32\winevt\Logs\` に置かれている。
+
+---
 
 ## 読み解きの入口（Linux / macOS）
 
@@ -46,12 +144,22 @@ evtx_decode Security_console.evtx
 # ログオン失敗だけを XML で（SubStatus の対比を確認）
 evtx_decode -x -e 4625 Security_console.evtx
 
-# 件数を Event ID 別に数える
-evtx_decode Security_console.evtx | grep -oE 'event_id=[0-9]+' | sort | uniq -c | sort -rn
+# endoaki の 4624 を Type / WorkstationName / IP で一覧（RDP）
+evtx_decode -c -e 4624 Security_rdp_normal.evtx | \
+  awk -F',' '{split($10,f,"|"); if(f[6]=="endoaki") \
+    printf "%s  Type=%-2s  WS=%-12s IP=%s\n", \
+    substr($3,12,8), f[9], (f[12]==""?"-":f[12]), f[19]}'
+
+# RCM/LSM を CSV 化してセッションを再構成（本書のツール）
+e2c.sh RCM.evtx LSM.evtx                         # それぞれ .csv を生成
+dfir_session_timeline.sh RCM.evtx.csv LSM.evtx.csv
+
+# Security からログオン一覧（表）を作る
+e2c.sh -s Security_console.evtx | dfir_session_list.sh
 ```
 
 標準の `wevtutil` / PowerShell でも読める。
 
 ```powershell
-wevtutil qe Security_console.evtx /lf:true /f:text /q:"*[System[(EventID=4625)]]"
+wevtutil qe Security_console.evtx /lf:true /f:text /q:"*[System[(EventID=4624)]]"
 ```
