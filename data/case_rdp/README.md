@@ -17,6 +17,8 @@
 | `Security_rdp_normal.evtx`    | Windows（`mstsc`）と macOS からの RDP（clean、198 件） |
 | `Security_rdp_linux.evtx`     | Kali Linux の `xfreerdp` からの RDP（clean、80 件） |
 | `Security_rdp_takeover2.evtx` | 乗っ取り検証（コンソール→ロック/解除→RDP 乗っ取り→取り戻し）。**前半は監査オフ、後半は「Other Logon/Logoff Events」監査オンで同じ操作を再現**＝監査の有無の before/after が 1 本に（clean、343 件） |
+| `RCM.evtx`                    | TerminalServices-RemoteConnectionManager の Operational ログ（RDP 認証成功 `1149` ×11）。実端末での原名は `Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx` |
+| `LSM.evtx`                    | TerminalServices-LocalSessionManager の Operational ログ（セッション 21/22/23/24/25/40）。**2026-01-12〜11-27 の約10か月**・console/RDP 両方を含む。原名は `Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx` |
 
 ## 完全性の検証
 
@@ -25,9 +27,11 @@
 | `Security_rdp_normal.evtx`    | `f24601b77ee66a06006170162ff6f2034908c7f6eed0cc9060252132c1953756` |
 | `Security_rdp_linux.evtx`     | `9d4936755c6f120ffe4f54f749a477a83fbc6ba4a3b4583fcd154006ec4b5398` |
 | `Security_rdp_takeover2.evtx` | `37d6eb549907cf6f963e7ba53d3baa472a3b64a07d83b5f8c43aa117db275b54` |
+| `RCM.evtx`                    | `2b876ca7c995bad8ce455a9436d08a432f8c6fa956256e83576d9db77fc9cb1f` |
+| `LSM.evtx`                    | `d4c0beb7d0b33f0accbda4b94bca69a79bbfbad0faa51f82ef2bcfd6b2635a17` |
 
 ```bash
-shasum -a 256 Security_rdp_normal.evtx Security_rdp_linux.evtx Security_rdp_takeover2.evtx
+shasum -a 256 Security_rdp_normal.evtx Security_rdp_linux.evtx Security_rdp_takeover2.evtx RCM.evtx LSM.evtx
 ```
 
 ### `Security_rdp_takeover2.evtx` の読みどころ（通説の訂正＋監査の before/after）
@@ -61,6 +65,29 @@ shasum -a 256 Security_rdp_normal.evtx Security_rdp_linux.evtx Security_rdp_take
 - それでも **`Type=7` は v2 でも 0 件**（アンロックは `4801`＋`Type=2`）。増えたのは `4778/4779/4800/4801` であって通説の `Type=7` ではない。
 - `auditpol` 変更自体が `4719`（監査ポリシー変更）として残る＝設定をいじれば痕跡になる。
 - v1（監査オフ）と v2（監査オン）の差＝**同じ乗っ取りでも残る痕跡は監査設定しだい**。
+
+## RCM / LSM——Security.evtx の外側からセッションを見る（「RCM と LSM」章）
+
+`RCM.evtx` / `LSM.evtx` は、`Security.evtx` の**監査設定とは独立**して RDP・セッションの痕跡を残す 2 本の Operational ログ。`4624` が監査オフ等で 1 件も無くても、ここにセッションの流れが残る。
+
+- `RCM.evtx`（RemoteConnectionManager）＝ **RDP の認証成功 `1149`**（`ユーザー名｜接続元 IP`）。RDP 経路の起点。
+- `LSM.evtx`（LocalSessionManager）＝ セッションの開始/終了。`21`(ログオン)/`22`(シェル開始)/`23`(ログオフ)/`24`(切断)/`25`(再接続)/`40`(完全終了)。ペイロードは `ユーザー名｜セッションID｜接続元(IP または「ローカル」)`。
+
+この 2 本は検証用 VM `WIN11JA114` の**実端末から採取したフルイメージ**で、`2026-01-12` から `2026-11-27` までの**約10か月**ぶんが残っている。RDP ログオンは 5 件、**コンソール（ローカル）ログオンは 26 件**。だから次の 2 点を、同じデータで確かめられる。
+
+1. **RDP のセッション再構成**——`1149`(RCM) → `21`→`22`→`23`→`40`(LSM) を 1 本のセッションとして束ねる。本書の `dfir_session_timeline.sh` がこれを自動化する。
+2. **Security.evtx の外側**——`Security_rdp_*.evtx` は数十分〜数時間ぶんだが、LSM には**10か月前（1月）のコンソールログオン**まで残る。しかも LSM はログオン当時のホスト名を保持するので、この端末が `DESKTOP-2KOGNIP`（初期セットアップ）→ `DESKTOP-OEK698C` → `WIN11JA114` と改名されてきた**来歴**まで読める。
+
+> ファイル名は短く `RCM.evtx` / `LSM.evtx` にしているが、**実端末での原名**は
+> `Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx` /
+> `Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx`
+> であり、`%SystemRoot%\System32\winevt\Logs\` に置かれている。
+
+```bash
+# CSV 化してセッションを再構成（本書のツール）
+e2c.sh RCM.evtx LSM.evtx                       # それぞれ .csv を生成
+dfir_session_timeline.sh RCM.evtx.csv LSM.evtx.csv
+```
 
 ## 読みどころ（この章の核心）
 
