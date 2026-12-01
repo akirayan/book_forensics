@@ -8,7 +8,7 @@
 - **RDP ログオン**（`Security_rdp_*.evtx`）——3 クライアント（Windows `mstsc` / macOS / Linux `xfreerdp`）からの RDP と、乗っ取り検証。
 - **ネットワークログオン / SMB**（`Security_smb_normal.evtx`）——共有アクセス（Type=3）と、File Share 監査でしか残らない `5140`/`5145`。
 - **SSH ログイン**（`Security_ssh_normal.evtx` ＋ `OpenSSH_Operational.evtx`）——Security が接続元を記録せず、sshd 専用ログにしか残らない。2 ログのクロスソース。
-- **異常に見えるログ**（`Security_tunnel_case1.evtx` / `Security_takeover3.evtx`）——踏み台（ジャンプホスト）経由 RDP の「名前と IP の食い違い」と、乗っ取り／ロック解除で LogonType が揺れる様子。
+- **異常に見えるログ**（`Security_tunnel_case1.evtx` / `Security_tunnel_case2.evtx` / `Security_takeover3.evtx`）——踏み台経由 RDP の「名前と IP の食い違い」、**ループバック（`127.0.0.1`）からの RDP**（netsh portproxy ＋ PortProxy レジストリ）、乗っ取り／ロック解除で LogonType が揺れる様子。
 - **セッションそのもの**（`RCM.evtx` / `LSM.evtx`）——Security の監査設定とは独立に残る TerminalServices のセッションログ。
 
 ## ファイル
@@ -23,6 +23,8 @@
 | `Security_ssh_normal.evtx` | SSH ログイン（Windows OpenSSH）。3 クライアント＋localhost のパスワード/公開鍵成功＋失敗。本命セッションは Type=8（パスワード）/ Type=3（公開鍵）。clean、251 件 |
 | `OpenSSH_Operational.evtx` | sshd 専用ログ（Event `4`）。接続元 IP・認証方式・公開鍵指紋を収録。**クリアしておらず 2026-01-12〜11-30 の約10か月**（旧ホスト名 `DESKTOP-OEK698C` の記録も残る）。clean、134 件 |
 | `Security_tunnel_case1.evtx` | **踏み台経由 RDP**（`win11en121`→`kali081`→`win11ja114`）。Type=3 の `WorkstationName=WIN11EN121` なのに `IpAddress=172.16.28.81`（kali）の**食い違い**。console 在/不在で Type=7/Type=10 の 2 回。clean、247 件 |
+| `Security_tunnel_case2.evtx` | **ループバック RDP**（`win11en121`→`win11ja114:13389`→netsh portproxy→`127.0.0.1:3389`）。Type=10／Type=3 とも **`IpAddress=127.0.0.1`**（Type=3 の `WorkstationName` は `WIN11EN121` のまま）。直接 RDP（`172.16.28.121`）の対照も収録。clean、179 件 |
+| `portproxy_case2.reg` | case2 の **PortProxy レジストリ**export（`HKLM\SYSTEM\…\Services\PortProxy\v4tov4\tcp` = `0.0.0.0/13389 → 127.0.0.1/3389`）。ディスクイメージだけで中継の存在を立証できる証拠 |
 | `Security_takeover3.evtx` | **乗っ取り／ロック解除**。console↔RDP(en121/kali) を 5 遷移＋画面ロック/アンロック 2 回。`Type=2` は新規/アンロック/取り戻しで同じ姿、RDP は Type=7/Type=10。決め手は `4800`/`4801`・`4778`/`4779`。clean、508 件 |
 | `RCM.evtx` | TerminalServices-RemoteConnectionManager の Operational ログ（RDP 認証成功 `1149` ×11）。原名 `Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx` |
 | `LSM.evtx` | TerminalServices-LocalSessionManager の Operational ログ（`21/22/23/24/25/40`）。**2026-01-12〜11-27 の約10か月**・console/RDP 両方。原名 `Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx` |
@@ -41,6 +43,8 @@ Security 系は `wevtutil epl`（エクスポート）で取り出している�
 | `Security_ssh_normal.evtx` | `721d1a801e4728b73fb3d1b506a765d5e2acce63c560e4006ce4c04522c197af` |
 | `OpenSSH_Operational.evtx` | `9c295c87d3aaa126e2d19de99ed9b5c25ef36a2e3eecf221b5058b9502ff1a04` |
 | `Security_tunnel_case1.evtx` | `23759e3ecf3f552dc01bd600e57e32c04f3fe644dd9f7e1e56e464d26100c78f` |
+| `Security_tunnel_case2.evtx` | `c00090105b450a78b73eb5c24943291d7c0fb0207372713cd6038acfd1555fe4` |
+| `portproxy_case2.reg` | `d9888709b87bb1ba419d02d14a5b5e421aefd196397c75fcff6f584161c739ff` |
 | `Security_takeover3.evtx` | `3784fab009591d1da86db105971b1c40ea63e20e2f01c5789c5cfd2ebf414dd4` |
 | `RCM.evtx` | `2b876ca7c995bad8ce455a9436d08a432f8c6fa956256e83576d9db77fc9cb1f` |
 | `LSM.evtx` | `d4c0beb7d0b33f0accbda4b94bca69a79bbfbad0faa51f82ef2bcfd6b2635a17` |
@@ -49,7 +53,8 @@ Security 系は `wevtutil epl`（エクスポート）で取り出している�
 shasum -a 256 Security_console.evtx Security_rdp_normal.evtx Security_rdp_linux.evtx \
               Security_rdp_takeover2.evtx Security_smb_normal.evtx \
               Security_ssh_normal.evtx OpenSSH_Operational.evtx \
-              Security_tunnel_case1.evtx Security_takeover3.evtx RCM.evtx LSM.evtx
+              Security_tunnel_case1.evtx Security_tunnel_case2.evtx portproxy_case2.reg \
+              Security_takeover3.evtx RCM.evtx LSM.evtx
 ```
 
 ---
@@ -181,7 +186,7 @@ RDP の 4624 には **2 種類の LogonType** が現れる。時刻は UTC。
 
 ---
 
-## F. 異常に見えるログ（`Security_tunnel_case1.evtx` / `Security_takeover3.evtx`）
+## F. 異常に見えるログ（`Security_tunnel_case1.evtx` / `Security_tunnel_case2.evtx` / `Security_takeover3.evtx`）
 
 ### 踏み台経由の RDP（`Security_tunnel_case1.evtx`）
 
@@ -194,6 +199,20 @@ RDP の 4624 には **2 種類の LogonType** が現れる。時刻は UTC。
 
 - 実クライアント `win11en121` の本当の IP（`172.16.28.121`）は、ターゲットのログには**一度も現れない**（踏み台の netstat にのみ）。
 - console 在/不在で 2 回採取——在なら既存セッションへ再接続して **Type=7**、ログオフ後なら新規で **Type=10**。経路の痕跡（名前/IP 不一致）は両方に出る。
+
+### ループバックからの RDP（`Security_tunnel_case2.evtx` ＋ `portproxy_case2.reg`）
+
+実クライアント `win11en121` → `win11ja114:13389` → **netsh portproxy**（`0.0.0.0/13389 → 127.0.0.1/3389`）→ `win11ja114` 自身の `127.0.0.1:3389`。最後に 3389 へ繋ぐのが portproxy＝自分自身なので、RDP の送信元が `127.0.0.1` になる。
+
+| | ループバック経由（13389） | 直接（3389・対照） |
+|---|---|---|
+| `IpAddress`（Type=10／Type=3） | **`127.0.0.1`** | `172.16.28.121` |
+| `WorkstationName`（Type=3） | `WIN11EN121`（遠隔 Windows 名のまま） | `WIN11EN121` |
+
+- **`127.0.0.1` からの RDP は物理的にありえない**＝「この端末の中から出口が作られた」印。`IpAddress` はトンネルの出口であって物理的な接続元ではない。
+- Type=3 NLA は **`WorkstationName=WIN11EN121`（遠隔）＋ `IpAddress=127.0.0.1`（自分）** の極端な食い違い。
+- **決め手はレジストリ**：`portproxy_case2.reg`（`HKLM\SYSTEM\…\Services\PortProxy\v4tov4\tcp` = `0.0.0.0/13389 → 127.0.0.1/3389`）。`SYSTEM` ハイブに永続化されるので、**ディスクイメージだけで中継の存在を立証できる**。
+- SSH ログイン痕は出ない（portproxy は Windows ネイティブでログオンを伴わない）。実案件は Chisel（outbound HTTPS・サービス常駐）だったが、ループバック RDP という核は同じ。
 
 ### 乗っ取り／ロック解除（`Security_takeover3.evtx`）
 
