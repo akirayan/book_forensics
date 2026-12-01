@@ -28,6 +28,7 @@
 | `Security_takeover3.evtx` | **乗っ取り／ロック解除**。console↔RDP(en121/kali) を 5 遷移＋画面ロック/アンロック 2 回。`Type=2` は新規/アンロック/取り戻しで同じ姿、RDP は Type=7/Type=10。決め手は `4800`/`4801`・`4778`/`4779`。clean、508 件 |
 | `RCM.evtx` | TerminalServices-RemoteConnectionManager の Operational ログ（RDP 認証成功 `1149` ×11）。原名 `Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx` |
 | `LSM.evtx` | TerminalServices-LocalSessionManager の Operational ログ（`21/22/23/24/25/40`）。**2026-01-12〜11-27 の約10か月**・console/RDP 両方。原名 `Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx` |
+| `RCM_dec1.evtx` / `LSM_dec1.evtx` | 上記 RCM/LSM の**後日エクスポート**（2026-01-12〜**12-01**）。**異常編の case1（踏み台）・case2（ループバック）を含む**ので、`dfir_session_timeline.sh` でこれらを RCM/LSM 側から再構成できる（loopback は LSM で `127.0.0.1`、本物の console は「ローカル」）。clean、RCM 104／LSM 546 件 |
 
 Security 系は `wevtutil epl`（エクスポート）で取り出しているため、ヘッダは正規化されており `flags=0x00(clean)` です。
 
@@ -48,13 +49,15 @@ Security 系は `wevtutil epl`（エクスポート）で取り出している�
 | `Security_takeover3.evtx` | `3784fab009591d1da86db105971b1c40ea63e20e2f01c5789c5cfd2ebf414dd4` |
 | `RCM.evtx` | `2b876ca7c995bad8ce455a9436d08a432f8c6fa956256e83576d9db77fc9cb1f` |
 | `LSM.evtx` | `d4c0beb7d0b33f0accbda4b94bca69a79bbfbad0faa51f82ef2bcfd6b2635a17` |
+| `RCM_dec1.evtx` | `35cec6e06d2684b416be978c562527c4ea3acb5f012ae63e2affe3a8bb0d7606` |
+| `LSM_dec1.evtx` | `de8dff59ddf38d11eae614035c9bf1f3371fab7ab82251a3077a78ddfefffe3c` |
 
 ```bash
 shasum -a 256 Security_console.evtx Security_rdp_normal.evtx Security_rdp_linux.evtx \
               Security_rdp_takeover2.evtx Security_smb_normal.evtx \
               Security_ssh_normal.evtx OpenSSH_Operational.evtx \
               Security_tunnel_case1.evtx Security_tunnel_case2.evtx portproxy_case2.reg \
-              Security_takeover3.evtx RCM.evtx LSM.evtx
+              Security_takeover3.evtx RCM.evtx LSM.evtx RCM_dec1.evtx LSM_dec1.evtx
 ```
 
 ---
