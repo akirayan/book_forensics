@@ -230,7 +230,7 @@ console↔RDP(`win11en121`/`kali081`) の間で入口を 5 回入れ替え、最
 
 ## 読み解きの入口（Linux / macOS）
 
-書籍で自作した `evtx_decode` での例。EventViewer の「イベント ID でフィルタ」は `-e`、「詳細タブの XML 表示」は `-x` に対応する。
+書籍で自作した `evtx_decode` での例。EventViewer の「イベント ID でフィルタ」は `-e`、「詳細タブの XML 表示」は `-x` に対応する。`evtx_decode` は `../../src/evtx_decode/`、`e2c.sh`／`dfir_session_list.sh`／`dfir_session_timeline.sh` は `../../src/dfir_tools/` にある。
 
 ```bash
 # 概要（ヘッダ・レコード一覧）
