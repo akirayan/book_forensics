@@ -1,0 +1,1 @@
+  Auth: [SMB2,(null)] user [kali081]\[endoaki] at [水, 02 12月 2026 07:46:56.565740 UTC] with [NTLMv2] status [NT_STATUS_OK] workstation [WIN11JA114] remote host [ipv4:172.16.28.114:49684] became [KALI081]\[endoaki] [S-1-5-21-970730981-2645070963-763344564-1000]. local host [ipv4:172.16.28.81:445] 

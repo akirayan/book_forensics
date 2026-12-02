@@ -1,8 +1,8 @@
-# case_logon — ログオンの痕跡（コンソール / RDP / SMB / SSH / セッション）ログサンプル
+# case_logon — ログオンの痕跡（コンソール / RDP / SMB / SSH / セッション ＋ SYSTEM 横展開）ログサンプル
 
 書籍『デジタル・フォレンジックの原理』第6部「ログオンの痕跡」のハンズオン用に用意した、**Windows 11（日本語）での各種ログオンを観察したときのログ**です。すべて検証用 VM（`WIN11JA114`）から採取したもので、実在の個人情報・資格情報は含まれていません。
 
-このフォルダは 3 つの観点をまとめている。
+このフォルダは複数の観点をまとめている。A〜F は**受け手側**のログオン（第6部）、G は**三ホストを貫く送信元 4648 / 7045**（第7部）。
 
 - **コンソールログオン**（`Security_console.evtx`）——物理/ローカルの対話ログオン。
 - **RDP ログオン**（`Security_rdp_*.evtx`）——3 クライアント（Windows `mstsc` / macOS / Linux `xfreerdp`）からの RDP と、乗っ取り検証。
@@ -10,6 +10,7 @@
 - **SSH ログイン**（`Security_ssh_normal.evtx` ＋ `OpenSSH_Operational.evtx`）——Security が接続元を記録せず、sshd 専用ログにしか残らない。2 ログのクロスソース。
 - **異常に見えるログ**（`Security_tunnel_case1.evtx` / `Security_tunnel_case2.evtx` / `Security_takeover3.evtx`）——踏み台経由 RDP の「名前と IP の食い違い」、**ループバック（`127.0.0.1`）からの RDP**（netsh portproxy ＋ PortProxy レジストリ）、乗っ取り／ロック解除で LogonType が揺れる様子。
 - **セッションそのもの**（`RCM.evtx` / `LSM.evtx`）——Security の監査設定とは独立に残る TerminalServices のセッションログ。
+- **SYSTEM として横へ（送信元 `4648` / `7045`）**（`*_outbound.evtx` / `samba_kali081_caseB.log`）——en121→ja114(SYSTEM)→kali081 の三ホスト連鎖。送信元の `4648`・サービス導入 `7045`・受け手 samba ログを突き合わせる（第7部）。
 
 ## ファイル
 
@@ -29,6 +30,11 @@
 | `RCM.evtx` | TerminalServices-RemoteConnectionManager の Operational ログ（RDP 認証成功 `1149` ×11）。原名 `Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx` |
 | `LSM.evtx` | TerminalServices-LocalSessionManager の Operational ログ（`21/22/23/24/25/40`）。**2026-01-12〜11-27 の約10か月**・console/RDP 両方。原名 `Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx` |
 | `RCM_dec1.evtx` / `LSM_dec1.evtx` | 上記 RCM/LSM の**後日エクスポート**（2026-01-12〜**12-01**）。**異常編の case1（踏み台）・case2（ループバック）を含む**ので、`dfir_session_timeline.sh` でこれらを RCM/LSM 側から再構成できる（loopback は LSM で `127.0.0.1`、本物の console は「ローカル」）。clean、RCM 104／LSM 546 件 |
+| `Security_en121_outbound.evtx` | **送信元（en121）の Security**（第7部）。操作者が `net use`/`sc`/`schtasks` で ja114 へ資格情報を明示提示した**送信元 `4648`**（×10）。`4624`/`4672` ペア、`1102`。clean、15 件 |
+| `Security_ja114_outbound.evtx` | **中継（ja114）の Security**（第7部）。en121 からの着信 `4624`(×14) と、**SYSTEM サービスが kali へ `net use` した★送信元 `4648`**（`07:46:56.569`・**Subject 空＝`S-1-0-0`**）。`4625`×3（誤パス）、`4798`。clean、47 件 |
+| `System_ja114_outbound.evtx` | **中継（ja114）の System**（第7部）。サービス導入 **`7045`**（`casebsvc`・binPath に資格情報が**平文**・`Security UserID`＝導入者 SID `…-1001`）＋ `7000`/`7009`（起動失敗/タイムアウト）。clean、7 件 |
+| `TaskSched_ja114_outbound.evtx` | **中継（ja114）の TaskScheduler/Operational**（第7部）。`schtasks` のタスク登録・実行・削除に伴う一連（`100/102/129/200/201` ほか）。**このログは既定で無効**＝有効化しない限り着信側にほぼ痕跡が残らないことの実例。154 件 |
+| `samba_kali081_caseB.log` | **受け手（kali081）の samba 認証ログ**（1 行・第7部）。ja114 の★`4648` と**4ms 差で一致**する `NT_STATUS_OK`（`[KALI081]\endoaki`・`remote host 172.16.28.114`・`07:46:56.565 UTC`）。三ホスト連鎖の着地点 |
 
 Security 系は `wevtutil epl`（エクスポート）で取り出しているため、ヘッダは正規化されており `flags=0x00(clean)` です。
 
@@ -51,13 +57,20 @@ Security 系は `wevtutil epl`（エクスポート）で取り出している�
 | `LSM.evtx` | `d4c0beb7d0b33f0accbda4b94bca69a79bbfbad0faa51f82ef2bcfd6b2635a17` |
 | `RCM_dec1.evtx` | `35cec6e06d2684b416be978c562527c4ea3acb5f012ae63e2affe3a8bb0d7606` |
 | `LSM_dec1.evtx` | `de8dff59ddf38d11eae614035c9bf1f3371fab7ab82251a3077a78ddfefffe3c` |
+| `Security_en121_outbound.evtx` | `5eb83c9b8fc4cbee59b5843ec6ea0f50258908ef0e2ef3ce44398f903f991f7c` |
+| `Security_ja114_outbound.evtx` | `efec3dcc320c2387f5cec8815ef3e7b7c07d60771be173dab4d009ee4c2e370e` |
+| `System_ja114_outbound.evtx` | `b93a31af824d2e40f8c9de3085ca6b6dfb927adcf15cfa913797d7215a14f735` |
+| `TaskSched_ja114_outbound.evtx` | `f17987ac523ec34f67ebefad7bce69882dd0dedb9bf7c54f8e5e198f6faa21d6` |
+| `samba_kali081_caseB.log` | `9d9d292917f9e6a04d5572707cf98e808580baba35b1fd3d3635908b642528ee` |
 
 ```bash
 shasum -a 256 Security_console.evtx Security_rdp_normal.evtx Security_rdp_linux.evtx \
               Security_rdp_takeover2.evtx Security_smb_normal.evtx \
               Security_ssh_normal.evtx OpenSSH_Operational.evtx \
               Security_tunnel_case1.evtx Security_tunnel_case2.evtx portproxy_case2.reg \
-              Security_takeover3.evtx RCM.evtx LSM.evtx RCM_dec1.evtx LSM_dec1.evtx
+              Security_takeover3.evtx RCM.evtx LSM.evtx RCM_dec1.evtx LSM_dec1.evtx \
+              Security_en121_outbound.evtx Security_ja114_outbound.evtx \
+              System_ja114_outbound.evtx TaskSched_ja114_outbound.evtx samba_kali081_caseB.log
 ```
 
 ---
@@ -228,9 +241,33 @@ console↔RDP(`win11en121`/`kali081`) の間で入口を 5 回入れ替え、最
 
 ---
 
+## G. SYSTEM として横へ ── 送信元 `4648` と `7045`（第7部）
+
+第7部「攻撃の痕跡」の横展開（lateral movement）章の実データ。A〜F が**受け手側**のログオンだったのに対し、ここは **en121→ja114→kali081 の三ホストを貫く一本の線**を、各ホストのログを突き合わせて再構成する。
+
+舞台：操作者（`endoaki`）が送信元 `WIN11EN121` から中継 `WIN11JA114`（SYSTEM）を経て、受け手 `kali081` の SMB 共有へ到達する。中継での実行手段は **`sc`（サービス作成＝LocalSystem 権限で任意コード）**。
+
+| ホスト | ログ | 決め手 |
+|---|---|---|
+| en121（送信元） | `Security_en121_outbound.evtx` | 操作者の**送信元 `4648`**（明示資格情報でのログオン）。「誰が仕掛けたか」はここに名前付きで残る |
+| ja114（中継） | `System_ja114_outbound.evtx` | **`7045`**＝`casebsvc` 導入。binPath に `net use … /user:kali081\endoaki <PASSWORD>` が**平文**で残り、`<System><Security UserID>` が導入者 SID（`…-1001`＝人間のアカウント） |
+| ja114（中継） | `Security_ja114_outbound.evtx` | SYSTEM サービスが kali へ出す**★送信元 `4648`**（`07:46:56.569`）。ただし `Subject` は**空（`S-1-0-0`）**・ProcessID `0x4`＝「誰が」は分からない。帰属は上の `7045` 導入者 SID で補う |
+| kali081（受け手） | `samba_kali081_caseB.log` | samba の `NT_STATUS_OK`。ja114 の★`4648`（`07:46:56.569`）と **4ms 差（`07:46:56.565`）で一致**＝同一イベントの送信側／受信側 |
+
+読みどころ：
+
+- **送信元 `4648` と SYSTEM 文脈の罠**——同じ `4648` でも、操作者本人が打てば `Subject` に名前が入る（en121）。だが SYSTEM サービス経由だと `Subject` が空になる（ja114 の★）。**空の 4648 を見たら、同時刻帯の `7045` 導入者 SID を探す**のが帰属の定石。
+- **`7045` の binPath は資格情報の平文リーク**——サービス定義はパスワードを平文で保持する。侵害後の資格情報回収点であり、防御側の検知点でもある。
+- **三つの既定の壁**——`net use`（SMB 445・既定開）／ `sc`（UAC トークンフィルタ LATFP・既定で遠隔制限）／ `schtasks`（ファイアウォール RPC グループ・既定無効）。攻撃者がこれらを**こじ開けた操作そのものが痕跡**になる。`TaskSched_ja114_outbound.evtx` は、その壁（既定無効の Operational ログ）を有効化しない限り着信側にほぼ何も残らないことの実例。
+- **点→線→面**——各 dfir ツールは先頭列を ISO-8601 UTC で揃えるので、`cat *.csv | sort` でホスト跨ぎ・痕跡跨ぎの統一タイムラインになる。`7045` の整理には本書の `dfir_service_added.sh`（`../../src/dfir_tools/`）を使う。
+
+詳細は本書第7部の横展開章を参照。
+
+---
+
 ## 読み解きの入口（Linux / macOS）
 
-書籍で自作した `evtx_decode` での例。EventViewer の「イベント ID でフィルタ」は `-e`、「詳細タブの XML 表示」は `-x` に対応する。`evtx_decode` は `../../src/evtx_decode/`、`e2c.sh`／`dfir_session_list.sh`／`dfir_session_timeline.sh` は `../../src/dfir_tools/` にある。
+書籍で自作した `evtx_decode` での例。EventViewer の「イベント ID でフィルタ」は `-e`、「詳細タブの XML 表示」は `-x` に対応する。`evtx_decode` は `../../src/evtx_decode/`、`e2c.sh`／`dfir_session_list.sh`／`dfir_session_timeline.sh`／`dfir_service_added.sh` は `../../src/dfir_tools/` にある。
 
 ```bash
 # 概要（ヘッダ・レコード一覧）
@@ -261,6 +298,9 @@ evtx_decode -c -e 5145 Security_smb_normal.evtx | \
 evtx_decode -c OpenSSH_Operational.evtx | \
   awk -F',' '$10 ~ /Accepted/ {m=$10; sub(/.*Accepted /,"",m); sub(/ port.*/,"",m); \
     print substr($3,12,8)"  "m}'
+
+# 7045（サービス導入）を名前付き列で整理（第7部）。binPath 平文・導入者 SID を確認
+evtx_decode -c System_ja114_outbound.evtx | dfir_service_added.sh
 ```
 
 標準の `wevtutil` / PowerShell でも読める。
