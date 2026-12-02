@@ -60,6 +60,17 @@ fi
 RCM="${1:-$DEFAULT_RCM}"
 LSM="${2:-$DEFAULT_LSM}"
 
+# RCM / LSM are read from files (not stdin). If either is missing, show usage
+# instead of failing deep inside with a grep "No such file" error.
+for _f in "$RCM" "$LSM"; do
+  if [[ ! -f "$_f" ]]; then
+    echo "error: input file not found: $_f" >&2
+    echo >&2
+    usage >&2
+    exit 1
+  fi
+done
+
 TMP_NORM="$(mktemp)"
 AWK_FILE="$(mktemp)"
 trap 'rm -f "$TMP_NORM" "$AWK_FILE"' EXIT

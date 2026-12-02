@@ -30,6 +30,18 @@
 
 
 
+usage() {
+    cat >&2 <<'U'
+usage: dfir_session_list.sh [Security.evtx.csv]
+  Reads an 'evtx_decode -c' / e2c.sh CSV from a file, a .gz, or stdin.
+  Builds a logon/logoff session list from 4624 / 4634 / 4647.
+  e.g.  evtx_decode -c Security.evtx | dfir_session_list.sh
+U
+}
+
+# no file arg AND stdin is a terminal (nothing piped) -> show usage
+if [ "$#" -eq 0 ] && [ -t 0 ]; then usage; exit 1; fi
+
 # INPUT_CSV: from argument or stdin
 INPUT_CSV="${1:-/dev/stdin}"
 
