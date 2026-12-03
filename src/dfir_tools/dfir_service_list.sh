@@ -11,15 +11,21 @@
 #   Uses the book's own regf_decode (no reglookup / regripper). It ORGANIZES;
 #   it does not judge -- what an ImagePath/ServiceDll means is for the analyst.
 #
-# version 1.0  2026-12-03   (rewrite of the 2024 reglookup-based scripts:
-#                            list_all_services.cmd + list_svchost_services.sh)
+# version 1.1  2026-12-03   default output is now human-readable text; -c/--csv
+#                           selects the original CSV. (1.0 was CSV-only.)
+#              (rewrite of the 2024 reglookup-based scripts:
+#               list_all_services.cmd + list_svchost_services.sh)
 #
 # USAGE:
-#   dfir_service_list.sh <SYSTEM-hive> <SOFTWARE-hive>
-#   e.g. dfir_service_list.sh /mnt/img/Windows/System32/config/{SYSTEM,SOFTWARE}
+#   dfir_service_list.sh [-c|--csv] <SYSTEM-hive> [SOFTWARE-hive]
+#   e.g. dfir_service_list.sh /mnt/img/Windows/System32/config/SYSTEM
+#        dfir_service_list.sh --csv /mnt/.../SYSTEM /mnt/.../SOFTWARE > svc.csv
 #
-# OUTPUT (stdout, CSV with header):
-#   service,start,type,account,svchost_group,image,servicedll,displayname,description
+# OUTPUT (stdout):
+#   default    : human-readable block per service (aligned "key : value"),
+#                sorted by service name
+#   -c, --csv  : one CSV row per service, with a header line -
+#                service,start,type,account,svchost_group,image,servicedll,displayname,description
 #   - start : Start DWORD decoded -> boot/system/auto/demand/disabled
 #   - type  : Type DWORD decoded  -> kernel-driver/fs-driver/own-process/
 #             shared-process (+interactive); unknown -> 0xNN
@@ -45,11 +51,31 @@
 set -u
 
 PROG=${0##*/}
-usage() { echo "usage: $PROG <SYSTEM-hive> [SOFTWARE-hive]" >&2; }
+usage() {
+    cat >&2 <<USG
+usage: $PROG [-c|--csv] <SYSTEM-hive> [SOFTWARE-hive]
+  default      human-readable text to stdout
+  -c, --csv    CSV to stdout (service,start,type,account,svchost_group,
+               image,servicedll,displayname,description)
+USG
+}
 
-case "$#" in
-    1) SYSTEM_HIVE=$1; SOFTWARE_HIVE="" ;;
-    2) SYSTEM_HIVE=$1; SOFTWARE_HIVE=$2 ;;
+# --- parse: flags then up to two positional hives (bash 3.2 safe) ------------
+MODE=text
+POS=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -c|--csv)  MODE=csv ;;
+        -h|--help) usage; exit 0 ;;
+        --)        shift; while [ $# -gt 0 ]; do POS+=("$1"); shift; done; break ;;
+        -*)        echo "$PROG: unknown option: $1" >&2; usage; exit 1 ;;
+        *)         POS+=("$1") ;;
+    esac
+    shift
+done
+case "${#POS[@]}" in
+    1) SYSTEM_HIVE=${POS[0]}; SOFTWARE_HIVE="" ;;
+    2) SYSTEM_HIVE=${POS[0]}; SOFTWARE_HIVE=${POS[1]} ;;
     *) usage; exit 1 ;;
 esac
 [ -f "$SYSTEM_HIVE" ] || { echo "$PROG: not a file: $SYSTEM_HIVE" >&2; exit 1; }
@@ -79,14 +105,14 @@ if [ -n "$SOFTWARE_HIVE" ]; then
 fi
 
 # --- 3) enumerate services from SYSTEM\<CS>\Services, decode, join -----------
-echo "service,start,type,account,svchost_group,image,servicedll,displayname,description"
-
-regf_decode -p "/ROOT/$CS/Services" "$SYSTEM_HIVE" 2>/dev/null \
-  | awk -F'|' -v cs="$CS" -v mapfile="$SVCHOST_MAP" '
+LC_ALL=C regf_decode -p "/ROOT/$CS/Services" "$SYSTEM_HIVE" 2>/dev/null \
+  | LC_ALL=C awk -F'|' -v cs="$CS" -v mapfile="$SVCHOST_MAP" -v mode="$MODE" '
     BEGIN {
         while ((getline line < mapfile) > 0) { split(line, a, "\t"); grp[a[1]]=a[2] }
         base = "/ROOT/" cs "/Services/"
         blen = length(base)
+        if (mode=="csv")
+            print "service,start,type,account,svchost_group,image,servicedll,displayname,description"
     }
     index($1, base) != 1 { next }                   # only under ...\Services\
     {
@@ -106,19 +132,34 @@ regf_decode -p "/ROOT/$CS/Services" "$SYSTEM_HIVE" 2>/dev/null \
         else if (field=="Parameters/ServiceDll") dll_v[svc]=val
     }
     END {
-        for (s in seen) {
+        nk = 0
+        for (s in seen) names[++nk] = s
+        for (i=2;i<=nk;i++) {               # portable insertion sort (byte order via LC_ALL=C)
+            key=names[i]; j=i-1
+            while (j>=1 && (names[j] "") > (key "")) { names[j+1]=names[j]; j-- }
+            names[j+1]=key
+        }
+        for (i=1;i<=nk;i++) {
+            s = names[i]
             g = kgroup(image_v[s])          # -k <group> from ImagePath (authoritative)
             if (g == "") g = grp[s]          # backfill from SOFTWARE\Svchost list
-            printf "%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
-                q(s),
-                q(decode_start(start_v[s])),
-                q(decode_type(type_v[s])),
-                q(dash(obj_v[s])),
-                q(dash(g)),
-                q(dash(image_v[s])),
-                q(dash(dll_v[s])),
-                q(dash(disp_v[s])),
-                q(dash(desc_v[s]))
+            if (mode=="csv") {
+                printf "%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
+                    q(s), q(decode_start(start_v[s])), q(decode_type(type_v[s])),
+                    q(dash(obj_v[s])), q(dash(g)), q(dash(image_v[s])),
+                    q(dash(dll_v[s])), q(dash(disp_v[s])), q(dash(desc_v[s]))
+            } else {
+                printf "%s\n", s
+                printf "  %-13s : %s\n", "start",         decode_start(start_v[s])
+                printf "  %-13s : %s\n", "type",          decode_type(type_v[s])
+                printf "  %-13s : %s\n", "account",       dash(obj_v[s])
+                printf "  %-13s : %s\n", "svchost_group", dash(g)
+                printf "  %-13s : %s\n", "image",         dash(image_v[s])
+                printf "  %-13s : %s\n", "servicedll",    dash(dll_v[s])
+                printf "  %-13s : %s\n", "displayname",   dash(disp_v[s])
+                printf "  %-13s : %s\n", "description",   dash(desc_v[s])
+                print ""
+            }
         }
     }
     function dash(x) { return (x=="") ? "-" : x }
@@ -152,4 +193,4 @@ regf_decode -p "/ROOT/$CS/Services" "$SYSTEM_HIVE" 2>/dev/null \
         if (inter) s=s "+interactive"
         return s
     }
-  ' | LC_ALL=C sort -t, -k1,1
+  '

@@ -3,42 +3,68 @@ rem ===========================================================================
 rem dfir_service_list.cmd : LIVE Windows service inventory, dependency-free.
 rem   The live counterpart of the offline dfir_service_list.sh (regf_decode).
 rem   Reads the SAME registry values the offline tool reads from the hives, so
-rem   the CSV columns match 1:1.
+rem   the columns match 1:1.
 rem
-rem   Part 1 : CSV inventory from HKLM\SYSTEM\CurrentControlSet\Services
-rem            service,start,type,account,svchost_group,image,servicedll,
-rem            displayname,description
-rem   Part 2 : runtime "svchost.exe PID -> services" map (tasklist /svc),
-rem            which cracks the "dozens of svchost processes" problem that
-rem            only exists on a running box (the registry has no PIDs).
+rem   Default: service inventory from HKLM\SYSTEM\CurrentControlSet\Services:
+rem     service,start,type,account,svchost_group,image,servicedll,
+rem     displayname,description
+rem   With -p: INSTEAD of the inventory, only the runtime "svchost.exe PID ->
+rem   services" map (tasklist /svc), which cracks the "dozens of svchost
+rem   processes" problem that only exists on a running box (no PIDs in the
+rem   registry). It needs no inventory scan, so -p is fast.
 rem
-rem   No Sysinternals / no PowerShell -- only reg.exe and tasklist.exe.
+rem   Everything goes to STDOUT (redirect yourself: ... > out.txt). No files are
+rem   written. No Sysinternals / no PowerShell -- only reg.exe and tasklist.exe.
 rem   Run in an elevated prompt so every service key is readable.
 rem
-rem   version 1.0  2026-12-03   (rewrite of list_all_services.cmd +
-rem                              list_svchost_services.cmd, 2024)
+rem   version 1.2  2026-12-03   stdout only; default = text service inventory;
+rem                             -c/--csv = CSV; -p/--pid = the svchost PID ->
+rem                             services map ONLY (fast; no inventory scan).
+rem                             (1.0 wrote files; 1.1 appended the PID map.)
 rem
-rem USAGE:  dfir_service_list.cmd [output.csv]
+rem USAGE:  dfir_service_list.cmd [-c|--csv] [-p|--pid]
+rem           default      human-readable service inventory (text) to stdout
+rem           -c, --csv    CSV instead of text
+rem           -p, --pid    only the svchost PID -> services map (tasklist /svc);
+rem                        with -c, that map as CSV (tasklist /fo csv)
 rem ===========================================================================
 setlocal enabledelayedexpansion
 
-set "OUT=%~1"
-if "%OUT%"=="" set "OUT=dfir_service_list.csv"
+set "MODE=text"
+set "WANTPID=0"
+
+:parse
+if "%~1"=="" goto parsed
+if /i "%~1"=="-c"     set "MODE=csv"& shift & goto parse
+if /i "%~1"=="--csv"  set "MODE=csv"& shift & goto parse
+if /i "%~1"=="-p"     set "WANTPID=1"& shift & goto parse
+if /i "%~1"=="--pid"  set "WANTPID=1"& shift & goto parse
+if /i "%~1"=="-h"     goto help
+if /i "%~1"=="--help" goto help
+echo %~n0: unknown option: %~1 1>&2
+goto usage
+:parsed
+
 set "KEY=HKLM\SYSTEM\CurrentControlSet\Services"
 
-rem --- Part 1: static inventory -------------------------------------------------
-> "%OUT%" echo service,start,type,account,svchost_group,image,servicedll,displayname,description
+rem --- -p : only the live svchost PID -> services map (no inventory scan) ------
+if "%WANTPID%"=="1" (
+    if "%MODE%"=="csv" (
+        tasklist /svc /fi "IMAGENAME eq svchost.exe" /fo csv 2>nul
+    ) else (
+        echo === running svchost.exe : PID -^> hosted services ^(tasklist /svc^) ===
+        tasklist /svc /fi "IMAGENAME eq svchost.exe" 2>nul
+    )
+    endlocal
+    goto :eof
+)
+
+rem --- inventory ---------------------------------------------------------------
+if "%MODE%"=="csv" echo service,start,type,account,svchost_group,image,servicedll,displayname,description
 
 rem Service names are the depth-5 element of the key path
 rem (HKLM\SYSTEM\CurrentControlSet\Services\<name>).
 for /f "tokens=5 delims=\" %%N in ('reg query "%KEY%" 2^>nul') do call :one "%%N"
-echo [*] inventory          -^> %OUT%
-
-rem --- Part 2: runtime svchost PID -> services ---------------------------------
-set "OUT2=%OUT%.svchost_pids.txt"
-> "%OUT2%" echo === running svchost.exe : PID -^> hosted services (tasklist /svc) ===
-tasklist /svc /fi "IMAGENAME eq svchost.exe" >> "%OUT2%" 2>nul
-echo [*] svchost PID map     -^> %OUT2%
 
 endlocal
 goto :eof
@@ -107,5 +133,32 @@ set "IMG=!IMG:"=!"
 set "DISP=!DISP:"=!"
 set "DESC=!DESC:"=!"
 
->> "%OUT%" echo "!svc!","!STL!","!TYL!","!OBJ!","!GRP!","!IMG!","!DLL!","!DISP!","!DESC!"
+if "%MODE%"=="csv" (
+    echo "!svc!","!STL!","!TYL!","!OBJ!","!GRP!","!IMG!","!DLL!","!DISP!","!DESC!"
+) else (
+    echo !svc!
+    echo   start         : !STL!
+    echo   type          : !TYL!
+    echo   account       : !OBJ!
+    echo   svchost_group : !GRP!
+    echo   image         : !IMG!
+    echo   servicedll    : !DLL!
+    echo   displayname   : !DISP!
+    echo   description   : !DESC!
+    echo(
+)
 goto :eof
+
+rem ---------------------------------------------------------------------------
+:help
+set "RC=0"
+goto showusage
+:usage
+set "RC=1"
+:showusage
+echo usage: %~n0 [-c^|--csv] [-p^|--pid] 1>&2
+echo   default      human-readable text to stdout 1>&2
+echo   -c, --csv    CSV instead of text 1>&2
+echo   -p, --pid    only the svchost PID -^> services map ^(with -c: as CSV^) 1>&2
+endlocal
+exit /b %RC%
