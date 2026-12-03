@@ -13,7 +13,8 @@
 DESTDIR ?= $(HOME)/fileserver/scripts
 
 SUBDIRS := dfir_tools evtx_decode fat_decode gpt_decode logon_lab \
-           mbr_decode md_decode mwua ntfs_decode reg_decode regf_decode setup_vol3
+           mbr_decode md_decode mwua ntfs_decode reg_decode regf_decode \
+           service_lab setup_vol3
 
 .PHONY: all install clean
 
