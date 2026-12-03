@@ -10,6 +10,19 @@ a.out
 src/evtx_decode/evtx_decode
 src/regf_decode/regf_decode
 src/fat_decode/fat_decode
+src/gpt_decode/gpt_decode
+src/mbr_decode/mbr_decode
+# ntfs_decode tools (single .c = single binary; build artifacts)
+src/ntfs_decode/logfile_decode
+src/ntfs_decode/mft_ads_dump
+src/ntfs_decode/mft_decode
+src/ntfs_decode/mft_runlist
+src/ntfs_decode/mft_tm_decode
+src/ntfs_decode/ntfs_vbr
+src/ntfs_decode/tm_judge
+src/ntfs_decode/usn_carve
+src/ntfs_decode/usn_decode
+src/ntfs_decode/usn_deleted
 
 # Generated from README.md (md2tex output)
 *.tex

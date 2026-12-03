@@ -6,13 +6,14 @@ LDFLAGS :=
 ifeq ($(shell uname -s),Darwin)
   LDFLAGS += -liconv
 endif
+DESTDIR ?= $(HOME)/fileserver/scripts
 
 TARGET  := regf_decode
 SRCS    := main.c regf_file.c timestamp.c regf_hbin.c regf_cell.c regf_keys.c regf_value.c utf16le.c
 OBJS    := $(SRCS:.c=.o)
 HDRS    := $(wildcard *.h)
 
-.PHONY: all clean
+.PHONY: all install clean
 
 all: $(TARGET)
 
@@ -21,6 +22,11 @@ $(TARGET): $(OBJS)
 
 %.o: %.c $(HDRS)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+# ~/fileserver/scripts(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
+install: all
+	@mkdir -p $(DESTDIR)
+	install -m 0755 $(TARGET) $(DESTDIR)/
 
 clean:
 	rm -f $(TARGET) $(OBJS)
