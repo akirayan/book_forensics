@@ -17,16 +17,17 @@ rem   Everything goes to STDOUT (redirect yourself: ... > out.txt). No files are
 rem   written. No Sysinternals / no PowerShell -- only reg.exe and tasklist.exe.
 rem   Run in an elevated prompt so every service key is readable.
 rem
-rem   version 1.2  2026-12-03   stdout only; default = text service inventory;
+rem   version 1.3  2026-12-03   stdout only; default = text service inventory;
 rem                             -c/--csv = CSV; -p/--pid = the svchost PID ->
 rem                             services map ONLY (fast; no inventory scan).
+rem                             -p -c = fixed "pid,service" CSV (one row/pair).
 rem                             (1.0 wrote files; 1.1 appended the PID map.)
 rem
 rem USAGE:  dfir_service_list.cmd [-c|--csv] [-p|--pid]
 rem           default      human-readable service inventory (text) to stdout
 rem           -c, --csv    CSV instead of text
 rem           -p, --pid    only the svchost PID -> services map (tasklist /svc);
-rem                        with -c, that map as CSV (tasklist /fo csv)
+rem                        with -c, as "pid,service" CSV (one row per pair)
 rem ===========================================================================
 setlocal enabledelayedexpansion
 
@@ -49,12 +50,7 @@ set "KEY=HKLM\SYSTEM\CurrentControlSet\Services"
 
 rem --- -p : only the live svchost PID -> services map (no inventory scan) ------
 if "%WANTPID%"=="1" (
-    if "%MODE%"=="csv" (
-        tasklist /svc /fi "IMAGENAME eq svchost.exe" /fo csv 2>nul
-    ) else (
-        echo === running svchost.exe : PID -^> hosted services ^(tasklist /svc^) ===
-        tasklist /svc /fi "IMAGENAME eq svchost.exe" 2>nul
-    )
+    if "%MODE%"=="csv" ( call :pidcsv ) else ( call :pidtext )
     endlocal
     goto :eof
 )
@@ -150,6 +146,27 @@ if "%MODE%"=="csv" (
 goto :eof
 
 rem ---------------------------------------------------------------------------
+rem -p text: the raw svchost PID -> services table (human-readable).
+:pidtext
+echo === running svchost.exe : PID -^> hosted services ^(tasklist /svc^) ===
+tasklist /svc /fi "IMAGENAME eq svchost.exe" 2>nul
+goto :eof
+
+rem -p -c: fixed "pid,service" CSV, one row per (PID, service) pair, so it joins
+rem with the inventory CSV on the service column. tasklist /fo csv gives one line
+rem per svchost PID with the services comma-joined in the 3rd field; explode it.
+:pidcsv
+echo pid,service
+for /f "usebackq tokens=2,* delims=," %%a in (`tasklist /svc /fi "IMAGENAME eq svchost.exe" /fo csv /nh 2^>nul`) do call :pidrow "%%~a" "%%~b"
+goto :eof
+
+:pidrow
+rem %1 = PID ; %2 = comma-separated service list (may be empty)
+if "%~2"=="" goto :eof
+for %%s in (%~2) do echo %~1,%%s
+goto :eof
+
+rem ---------------------------------------------------------------------------
 :help
 set "RC=0"
 goto showusage
@@ -159,6 +176,6 @@ set "RC=1"
 echo usage: %~n0 [-c^|--csv] [-p^|--pid] 1>&2
 echo   default      human-readable text to stdout 1>&2
 echo   -c, --csv    CSV instead of text 1>&2
-echo   -p, --pid    only the svchost PID -^> services map ^(with -c: as CSV^) 1>&2
+echo   -p, --pid    only the svchost PID -^> services map ^(with -c: pid,service CSV^) 1>&2
 endlocal
 exit /b %RC%
