@@ -69,12 +69,12 @@ count = len(df)
 print(f"[ip_geomap] {count} IPs plotted.", file=sys.stderr)
 
 # 世界地図（中心 0,0、ズーム 2 = 全世界表示）
-# ベースマップはキー不要の Esri(ArcGIS Online)の淡色図を使う。
+# ベースマップはキー不要の Esri(ArcGIS Online)地形図(World Topo Map)を使う。
 # OSM は file:// 直開きでブロック、CartoDB は API キー必須になるため避ける。
 m = folium.Map(
     location=[0, 0],
     zoom_start=2,
-    tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
     attr="Tiles &copy; Esri",
 )
 
