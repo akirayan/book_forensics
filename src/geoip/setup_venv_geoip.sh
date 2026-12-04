@@ -34,13 +34,15 @@ pip install --upgrade pip --quiet
 pip install geoip2 pandas folium --quiet
 deactivate
 
+mkdir -p "${VENV_PATH}/GeoIP"
+
 echo ""
 echo "[setup] Done."
 echo "[setup] Next: Download GeoLite2-City and GeoLite2-ASN from MaxMind"
-echo "[setup]   and extract to: ${SCRIPT_DIR}/GeoIP/"
+echo "[setup]   and extract to: ${VENV_PATH}/GeoIP/"
 echo ""
 echo "[setup] Expected layout:"
-echo "   ${SCRIPT_DIR}/GeoIP/"
+echo "   ${VENV_PATH}/GeoIP/"
 echo "   ├── GeoLite2-City_YYYYMMDD/"
 echo "   │   └── GeoLite2-City.mmdb"
 echo "   └── GeoLite2-ASN_YYYYMMDD/"

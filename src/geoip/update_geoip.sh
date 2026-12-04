@@ -22,7 +22,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-GEOIP_DIR="$SCRIPT_DIR/GeoIP"
+OS="$(uname -s | tr '[:upper:]' '[:lower:]')"   # darwin / linux
+GEOIP_DIR="$SCRIPT_DIR/venv_geoip_$OS/GeoIP"     # GeoIP DB は venv 内
 ENV_FILE="$SCRIPT_DIR/maxmind.env"
 KEEP="${KEEP:-2}"               # 各 edition の保持世代数
 EDITIONS=("GeoLite2-City" "GeoLite2-ASN")

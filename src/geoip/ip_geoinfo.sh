@@ -20,13 +20,12 @@
 #   <SCRIPT_DIR>/
 #   ├── ip_geoinfo.sh        (this script)
 #   ├── ip_geomap.sh
-#   ├── venv_geoip_darwin/   (macOS VENV)
-#   ├── venv_geoip_linux/    (Linux VENV)
-#   └── GeoIP/
-#       ├── GeoLite2-City_YYYYMMDD/
-#       │   └── GeoLite2-City.mmdb
-#       └── GeoLite2-ASN_YYYYMMDD/
-#           └── GeoLite2-ASN.mmdb
+#   └── venv_geoip_darwin/   (macOS VENV; venv_geoip_linux/ on Linux)
+#       └── GeoIP/           (GeoIP DB は venv 内に置く)
+#           ├── GeoLite2-City_YYYYMMDD/
+#           │   └── GeoLite2-City.mmdb
+#           └── GeoLite2-ASN_YYYYMMDD/
+#               └── GeoLite2-ASN.mmdb
 #
 # Setup (run once per OS):
 #   python3 -m venv <SCRIPT_DIR>/venv_geoip_$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -47,7 +46,7 @@ VENV_PATH="${SCRIPT_DIR}/venv_geoip_${OS}"
 # --- GeoIP DB 自動検出 ---
 # 日付ディレクトリ（GeoLite2-City_YYYYMMDD）の中で最新のものを選ぶ
 # MaxMind の月次更新後は新しいディレクトリを展開するだけでよい
-GEOIP_DIR="${SCRIPT_DIR}/GeoIP"
+GEOIP_DIR="${VENV_PATH}/GeoIP"
 GEOIP_DB_CITY=$(ls "${GEOIP_DIR}/GeoLite2-City_"*/GeoLite2-City.mmdb 2>/dev/null | sort | tail -1)
 GEOIP_DB_ASN=$(ls "${GEOIP_DIR}/GeoLite2-ASN_"*/GeoLite2-ASN.mmdb 2>/dev/null | sort | tail -1)
 
