@@ -7,7 +7,7 @@ LDFLAGS :=
 ifeq ($(shell uname -s),Darwin)
   LDFLAGS += -liconv
 endif
-DESTDIR ?= $(HOME)/fileserver/scripts
+DESTDIR ?= $(HOME)/bin
 
 TARGET  := evtx_decode
 SRCS    := main.c hex_dump.c timestamp.c evtx_file.c evtx_chunk.c evtx_record.c evtx_binxml.c utf16le.c evtx_xmltree.c evtx_output.c stack.c
@@ -23,7 +23,7 @@ $(TARGET): $(OBJS)
 %.o: %.c hex_dump.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# ~/fileserver/scripts(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
+# ~/bin(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
 install: all
 	@mkdir -p $(DESTDIR)
 	install -m 0755 $(TARGET) $(DESTDIR)/

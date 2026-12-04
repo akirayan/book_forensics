@@ -5,7 +5,7 @@ LDFLAGS :=
 ifeq ($(shell uname -s),Darwin)
   LDFLAGS += -liconv
 endif
-DESTDIR ?= $(HOME)/fileserver/scripts
+DESTDIR ?= $(HOME)/bin
 
 TARGET  := gpt_decode
 
@@ -15,7 +15,7 @@ all: $(TARGET)
 $(TARGET): $(TARGET).c
 	$(CC) $(CFLAGS) -o $@ $< $(LDFLAGS)
 
-# ~/fileserver/scripts(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
+# ~/bin(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
 install: all
 	@mkdir -p $(DESTDIR)
 	install -m 0755 $(TARGET) $(DESTDIR)/

@@ -10,8 +10,14 @@
 # (sb_decode のような「複数 .c で1ツール」とは設計が異なる点に注意)
 
 CC      := gcc
-CFLAGS  := -Wall -Wextra -O2 -std=c11
-DESTDIR ?= $(HOME)/fileserver/scripts
+CFLAGS  := -Wall -Wextra -O2 -std=c11 -D_POSIX_C_SOURCE=200809L
+DESTDIR ?= $(HOME)/bin
+
+# macOS(Darwin) は libiconv が別ライブラリ(reg_ptcache が使用)。
+# Linux(glibc) は iconv が libc に含まれるため不要。
+ifeq ($(shell uname -s),Darwin)
+  LDFLAGS += -liconv
+endif
 
 TOOLS   := reg_ptcache reg_poladtev
 
@@ -19,9 +25,9 @@ TOOLS   := reg_ptcache reg_poladtev
 all: $(TOOLS)
 
 %: %.c
-	$(CC) $(CFLAGS) -o $@ $<
+	$(CC) $(CFLAGS) -o $@ $< $(LDFLAGS)
 
-# ~/fileserver/scripts(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
+# ~/bin(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
 # 注: pt_timeline は対応する .c が無い既存バイナリのため、ここでは扱わない。
 install: all
 	@mkdir -p $(DESTDIR)

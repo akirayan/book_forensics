@@ -9,7 +9,7 @@ LDFLAGS :=
 ifeq ($(shell uname -s),Darwin)
   LDFLAGS += -liconv
 endif
-DESTDIR ?= $(HOME)/fileserver/scripts
+DESTDIR ?= $(HOME)/bin
 
 TOOLS   := logfile_decode mft_ads_dump mft_decode mft_runlist mft_tm_decode \
            ntfs_vbr tm_judge usn_carve usn_decode usn_deleted
@@ -21,7 +21,7 @@ all: $(TOOLS)
 %: %.c
 	$(CC) $(CFLAGS) -o $@ $< $(LDFLAGS)
 
-# ~/fileserver/scripts(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
+# ~/bin(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
 install: all
 	@mkdir -p $(DESTDIR)
 	install -m 0755 $(TOOLS) $(SCRIPTS) $(DESTDIR)/
