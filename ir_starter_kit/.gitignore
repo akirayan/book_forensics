@@ -9,6 +9,10 @@ tools/**
 !tools/**/
 !tools/**/.gitkeep
 
+# ヘルパ(照合スクリプトとハッシュ一覧)は版管理する（バイナリ本体のみ無視）
+!tools/fetch_tools.sh
+!tools/SHA256SUMS
+
 # --- OS 雑多 ---
 .DS_Store
 Thumbs.db

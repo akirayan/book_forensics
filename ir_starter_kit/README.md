@@ -163,7 +163,22 @@ $ /mnt/fileserver/scripts/ewf_report.sh  C26010 E001 sdb
 | `tools/dumpit/` | DumpIt ― Windows メモリ取得（`ARM64/` `x64/` `x86/`） | Magnet Forensics（旧 Comae）の配布ページ |
 | `tools/MemProcFS/` | MemProcFS ― メモリ解析 | `github.com/ufrisk/MemProcFS` のリリース |
 | `tools/dwarf2json/` | Volatility3 用 ISF（シンボル）生成 | `github.com/volatilityfoundation/dwarf2json` |
-| `tools/btf2json/` | BTF から ISF 生成 | Volatility3 エコシステム（`create_isf_btf.sh` 参照） |
+| `tools/btf2json/` | BTF から ISF 生成 | `github.com/vobst/btf2json` のリリース（公開ビルドは Linux x86_64。他arch は `cargo build --release`） |
+
+### 入手と配備（Makefile）
+
+キットのルートで次を使う。
+
+```bash
+$ make fetch     # tools/ を SHA-256 照合し、欠落は入手先・置き場所・期待ハッシュを表示
+$ make verify    # 照合のみ（全一致で 0、欠落/不一致で 1。CI 向き）
+$ make install   # キット一式を ~/fileserver/scripts/ir_starter_kit/ へ配備
+```
+
+各ツールを上表の配布元から入手して `tools/<ツール>/` に置き、`make verify` が全一致になれば準備完了。
+`tools/SHA256SUMS` は **本書が依拠した版の実行ファイル** の SHA-256 を固定したもの（byte 一致で再現性を担保）。
+新しい版を入れるとハッシュは一致しないが動作自体はたいてい問題ない。入手版で固定し直すなら
+`shasum -a 256`（Linux は `sha256sum`）で取り直す。**DumpIt は登録制のため常に手動入手**。
 
 ---
 
