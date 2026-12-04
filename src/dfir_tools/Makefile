@@ -3,6 +3,7 @@
 DESTDIR ?= $(HOME)/fileserver/scripts
 
 EXE := dfir_service_added.sh dfir_service_list.sh \
+       dfir_outbound_logon.sh \
        dfir_session_list.sh dfir_session_timeline.sh e2c.sh
 CMD := dfir_service_list.cmd
 
