@@ -843,10 +843,18 @@ int main(int argc, char *argv[])
         }
     }
 
-    /* No piped input (stdin is a terminal) => show usage instead of blocking. */
+    /* No input at all (terminal with no pipe, or an empty pipe) => show usage. */
     if (isatty(fileno(stdin))) {
         usage(argv[0]);
         return 1;
+    }
+    {
+        int first = getc(stdin);
+        if (first == EOF) {   /* empty stdin, e.g. an empty pipe */
+            usage(argv[0]);
+            return 1;
+        }
+        ungetc(first, stdin);
     }
 
     uint8_t *buf;
