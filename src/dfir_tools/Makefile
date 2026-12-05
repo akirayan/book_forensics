@@ -1,10 +1,11 @@
 # dfir_tools — DFIR 整理スクリプト群(コンパイル不要)
-#   EXE = Unix シェルスクリプト(0755)、CMD = Windows バッチ(0644)。
+#   EXE = Unix シェル/Python スクリプト(0755)、CMD = Windows バッチ(0644)。
 DESTDIR ?= $(HOME)/fileserver/scripts
 
 EXE := dfir_service_added.sh dfir_service_list.sh \
        dfir_outbound_logon.sh \
-       dfir_session_list.sh dfir_session_timeline.sh e2c.sh
+       dfir_session_list.sh dfir_session_timeline.sh e2c.sh \
+       pt_timeline
 CMD := dfir_service_list.cmd
 
 .PHONY: all install clean

@@ -28,7 +28,6 @@ all: $(TOOLS)
 	$(CC) $(CFLAGS) -o $@ $< $(LDFLAGS)
 
 # ~/bin(PATH内)へコピー配備。DESTDIR で配備先を上書き可。
-# 注: pt_timeline は対応する .c が無い既存バイナリのため、ここでは扱わない。
 install: all
 	@mkdir -p $(DESTDIR)
 	install -m 0755 $(TOOLS) $(DESTDIR)/

@@ -5,7 +5,7 @@ Windows レジストリ解析の**2層目**のツール置き場。
 - **1st layer**: [`regf_decode`](../regf_decode/) が regf ハイブ
   (SYSTEM / SOFTWARE / NTUSER.DAT …) を解析し、
   `/PATH|TYPE|VALUE` 形式のテキストに展開する。
-- **2nd layer (ここ)**: その出力(または regedit.exe / evtx_decode の出力)を
+- **2nd layer (ここ)**: その出力(または regedit.exe の `.reg` 出力)を
   入力に取り、特定のアーティファクトを人間が読める形に解く。
 
 各ツールは独立した単機能ツール(1 ソース = 1 ツール)で、`sb_decode` のような
@@ -15,11 +15,13 @@ Windows レジストリ解析の**2層目**のツール置き場。
 
 | ツール | 種別 | 解くもの |
 |---|---|---|
-| `reg_ptcache` | C | `PartitionTableCache`(partmgr) / Event 1006 の `PartitionTable` — 過去に接続した GPT/MBR ディスクの Disk GUID・パーティション GUID・LBA・名前 |
-| `pt_timeline` | Python | `evtx_decode -t -e 1006` の出力から、ディスクごとのパーティションテーブル変化(接続/切断/追加/削除/リサイズ)を時系列で可視化 |
+| `reg_ptcache` | C | `PartitionTableCache`(partmgr) — 過去に接続した GPT/MBR ディスクの Disk GUID・パーティション GUID・LBA・名前 |
 | `reg_poladtev` | C | `SECURITY\Policy\PolAdtEv`(REG_NONE) — 監査ポリシーのバイナリ。カテゴリ/サブカテゴリ毎に 監査なし/成功/失敗/両方 を解く。死活前(dead disk)で `auditpol /get` の代わりに「何が記録される設定だったか」を読む |
 
 (reg_userassist / reg_amcache / reg_shimcache / reg_mounteddevices も順次追加予定)
+
+> Event ID 1006(Partition/Diagnostic)の時系列解析ツール `pt_timeline` は、
+> レジストリと無関係(evtx 由来)のため [`../dfir_tools/`](../dfir_tools/) へ移動した。
 
 ## ビルド / 実行
 
@@ -28,7 +30,6 @@ C ツールは `make`、Python ツールはそのまま実行する。
 ```sh
 make                 # C ツール全部(reg_ptcache / reg_poladtev)
 make reg_ptcache     # 個別
-./pt_timeline ...    # Python スクリプト(shebang 付き・ビルド不要)
 ```
 
 新しい C ツールは `Makefile` の `TOOLS` に名前を足す。
@@ -43,23 +44,8 @@ regf_decode -d "*PartitionTableCache" SYSTEM.hive | reg_ptcache
 ```
 
 `-c`/`--csv` で CSV 出力。入力は regedit.exe の `.reg`(`"…"=hex:`) /
-`regf_decode` のパイプ(`…|REG_BINARY|…`) / `evtx_decode` の
-Event ID 1006(Partition/Diagnostic) 出力に対応する。
-
-## pt_timeline の使い方
-
-`evtx_decode -t -e 1006` の**テキスト出力をファイルで**渡す(パイプ不可)。
-
-```sh
-evtx_decode -t -e 1006 Microsoft-Windows-Partition%4Diagnostic.evtx > evtx1006.txt
-./pt_timeline evtx1006.txt              # 全ディスクのタイムライン + サマリ
-./pt_timeline evtx1006.txt --disk 1     # 特定ディスクのみ
-./pt_timeline evtx1006.txt --summary    # 変化イベントだけ
-./pt_timeline evtx1006.txt --csv        # CSV 出力
-```
-
-詳細は本書『デジタル・フォレンジックの原理』第6部「実行と操作の痕跡」
-(外部記憶媒体の接続履歴調査)を参照。
+`regf_decode` のパイプ(`…|REG_BINARY|…`) の 2 形式(いずれも SYSTEM レジストリ由来)
+に対応する。Event ID 1006 の `PartitionTable` の解析は `../dfir_tools/pt_timeline` を使う。
 
 ## reg_poladtev の使い方
 
