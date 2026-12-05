@@ -351,8 +351,9 @@ int main(int argc, char **argv)
     char *raw = slurp_stdin(&raw_len);
     if (!raw) { fprintf(stderr, "%s: out of memory\n", prog); return 1; }
     if (raw_len == 0) {
+        /* 空パイプ(data が無い): message のみ、Usage は出さない(reg_ptcache と揃える)。
+           Usage を出すのは stdin が端末のとき(上の isatty 分岐)だけ。 */
         fprintf(stderr, "%s: empty input.\n", prog);
-        usage(prog);
         free(raw);
         return 2;
     }
