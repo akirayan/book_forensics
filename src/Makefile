@@ -27,7 +27,7 @@ VENV_DESTDIR   ?= $(HOME)/bin
 BIN_SUBDIRS    := evtx_decode fat_decode gpt_decode mbr_decode \
                   md_decode ntfs_decode reg_decode regf_decode
 # OS 非依存スクリプト(VM からも共有で見える ~/fileserver/scripts へ)
-SCRIPT_SUBDIRS := dfir_tools logon_lab mwua service_lab setup_vol3
+SCRIPT_SUBDIRS := bitlocker_lab dfir_tools logon_lab mwua service_lab setup_vol3
 # venv ベースのツール(setup スクリプトが venv＋ラッパーを ~/bin に作る。install で pip)
 VENV_SUBDIRS   ?= setup_olevba malware geoip
 
