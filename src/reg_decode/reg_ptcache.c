@@ -27,13 +27,17 @@
  *                          causing early return 0 and stopping the main loop.
  *                          Fixed by outer retry loop in extract_partition_table_cache():
  *                          len==0 with !feof(stdin) => [Empty] event => skip and retry.
+ *  version 1.1  2026-12-05 Removed Event ID 1006 (evtx TXT/XML) input. This tool
+ *                          now decodes the SYSTEM registry PartitionTableCache
+ *                          only; Event 1006 is handled by pt_timeline. The 1006
+ *                          parser remains in git history.
  *  (c) Akira Endo (yan.akira@gmail.com)
  *
  *
  * Purpose:
- *   Parse "PartitionTableCache" (from SYSTEM registry) or "PartitionTable"
- *   (from Microsoft-Windows-Partition/Diagnostic Event ID 1006) and display
- *   Disk GUID and Partition GUID information.
+ *   Parse "PartitionTableCache" from the SYSTEM registry (the PartMgr cache of
+ *   GPT/MBR disk layout) and display Disk GUID and Partition GUID information.
+ *   (For the Event ID 1006 partition-diagnostic log, use pt_timeline.)
  *
  * Usage:
  *   ./reg_ptcache [options]
@@ -41,22 +45,16 @@
  *   Options:
  *     -c | --csv    CSV output mode (default: human-readable)
  *
- * Expected Input (auto-detected, any of the following):
+ * Expected Input (auto-detected, either of the following):
  *
  *   (1) regedit.exe hex dump (UTF-16LE converted to UTF-8):
  *
  *     iconv -f utf16le -t utf8 < disk.reg | ./reg_ptcache
- *     iconv -f utf16le -t utf8 < disk.reg | ./reg_ptcache --csv
  *
  *   (2) reg_decode pipe-delimited output:
  *
- *     regf_decode -f SYSTEM | grep "Partmgr/PartitionTableCache|REG_BINARY" | ./reg_ptcache
- *     regf_decode -f SYSTEM | grep "Partmgr/PartitionTableCache|REG_BINARY" | ./reg_ptcache --csv
- *
- *   (3) evtx_decode TXT output:
- *
- *     evtx_decode -t -e 1006 Microsoft-Windows-Partition-Diagnostic.evtx | ./reg_ptcache
- *     evtx_decode -t -e 1006 Microsoft-Windows-Partition-Diagnostic.evtx | ./reg_ptcache --csv
+ *     regf_decode -f -d "*PartitionTableCache" SYSTEM | ./reg_ptcache
+ *     regf_decode -f -d "*PartitionTableCache" SYSTEM | ./reg_ptcache --csv
  *
  * CSV Columns (with --csv):
  *   Device,DiskType,DiskID,PartNo,TypeGUID,TypeName,UniqueGUID,Name
@@ -245,20 +243,17 @@ static const char *match_gpt_type(const uint8_t *p)
 /* Input: extract hex blob from stdin                                  */
 /* ------------------------------------------------------------------ */
 /*
- * Auto-detects one of three input formats:
+ * Auto-detects one of two registry input formats:
  *
  *  FORMAT_REGEDIT:  "PartitionTableCache"=hex:XX,XX,XX,...   (multi-line, comma-sep)
  *  FORMAT_REGDEC:   path|REG_BINARY|XX XX XX ...             (single line, space-sep)
- *  FORMAT_EVTX:     Event.EventData.Data.PartitionTable: XXXX...  (single line, no sep)
  *
- * In all cases hex bytes are collected into a buffer until end-of-format.
+ * In both cases hex bytes are collected into a buffer until end-of-format.
  */
 
 #define FORMAT_NONE    0
 #define FORMAT_REGEDIT 1   /* "PartitionTableCache"=hex:XX,XX,...  multi-line */
 #define FORMAT_REGDEC  2   /* path|REG_BINARY|XX XX ...            one line   */
-#define FORMAT_EVTX    3   /* Event.EventData.Data.PartitionTable: XXXX...    */
-#define FORMAT_XML     4   /* <Data Name="PartitionTable">XXXX...</Data>      */
 
 /* ------------------------------------------------------------------ */
 /* Device label (set once per device, used in both text/CSV output)   */
@@ -267,7 +262,7 @@ static const char *match_gpt_type(const uint8_t *p)
 static char g_device_label[512] = "";
 
 /* Build g_device_label from Manufacturer/Model/Serial strings.
- * Called by FORMAT_EVTX (TXT), FORMAT_XML, and FORMAT_REGDEC. */
+ * Called by parse_regdec_label (FORMAT_REGDEC). */
 static void build_device_label(const char *mfr, const char *model, const char *serial)
 {
     /* Windows sometimes logs literal "NULL" for absent Manufacturer */
@@ -282,39 +277,6 @@ static void build_device_label(const char *mfr, const char *model, const char *s
     } else {
         g_device_label[0] = '\0';
     }
-}
-
-/* Extract value after "prefix" on a line (e.g. "Event...Manufacturer: KIOXIA").
- * Writes result into buf (size buf_size), trims trailing whitespace. */
-static void extract_line_value(const char *line, const char *prefix,
-                                char *buf, size_t buf_size)
-{
-    const char *p = strstr(line, prefix);
-    if (!p) return;
-    p += strlen(prefix);
-    while (*p == ' ' || *p == '\t') p++;
-    size_t i = 0;
-    while (*p && *p != '\r' && *p != '\n' && i < buf_size - 1)
-        buf[i++] = *p++;
-    buf[i] = '\0';
-    while (i > 0 && (buf[i-1] == ' ' || buf[i-1] == '\t')) buf[--i] = '\0';
-}
-
-/* Extract value from XML: <Data Name="key">VALUE</Data>.
- * Copies VALUE into buf (size buf_size). Returns 1 if found and non-empty. */
-static int extract_xml_value(const char *line, const char *name,
-                              char *buf, size_t buf_size)
-{
-    char tag[256];
-    snprintf(tag, sizeof(tag), "Name=\"%s\">", name);
-    const char *p = strstr(line, tag);
-    if (!p) return 0;
-    p += strlen(tag);
-    size_t i = 0;
-    while (*p && *p != '<' && i < buf_size - 1)
-        buf[i++] = *p++;
-    buf[i] = '\0';
-    return (i > 0);
 }
 
 /* Parse FORMAT_REGDEC path to extract Vendor, Product, Serial.
@@ -403,11 +365,6 @@ int extract_partition_table_cache(uint8_t **out_buf, size_t *out_len)
     size_t   len      = 0;
     int      fmt      = FORMAT_NONE;
 
-    /* Metadata accumulated from FORMAT_EVTX (TXT) and FORMAT_XML lines */
-    char tmp_mfr[128]    = "";
-    char tmp_model[128]  = "";
-    char tmp_serial[128] = "";
-
     if (!buf) return 0;
 
     while (fgets(line, sizeof(line), stdin))
@@ -442,46 +399,7 @@ int extract_partition_table_cache(uint8_t **out_buf, size_t *out_len)
                 break;  /* single-line */
             }
 
-            /* ---- FORMAT_EVTX (TXT): accumulate Manufacturer/Model/Serial ---- */
-            extract_line_value(line, "Event.EventData.Data.Manufacturer:", tmp_mfr,    sizeof(tmp_mfr));
-            extract_line_value(line, "Event.EventData.Data.Model:",         tmp_model,  sizeof(tmp_model));
-            extract_line_value(line, "Event.EventData.Data.SerialNumber:",  tmp_serial, sizeof(tmp_serial));
-
-            /* Trigger: Event.EventData.Data.PartitionTable: (not PartitionTableBytes) */
-            char *et = strstr(line, "Event.EventData.Data.PartitionTable:");
-            if (et && !strstr(line, "PartitionTableBytes")) {
-                fmt = FORMAT_EVTX;
-                build_device_label(tmp_mfr, tmp_model, tmp_serial);
-                p   = et + strlen("Event.EventData.Data.PartitionTable:");
-                while (*p && isspace((unsigned char)*p)) p++;
-                if (!collect_hex(p, &buf, &buf_size, &len)) { free(buf); return 0; }
-                break;  /* single-line */
-            }
-
-            /* ---- FORMAT_XML: <Data Name="...">VALUE</Data> lines ---- */
-            {
-                char xval[256] = "";
-                if (extract_xml_value(line, "Manufacturer", xval, sizeof(xval)) && xval[0])
-                    strncpy(tmp_mfr,    xval, sizeof(tmp_mfr)    - 1);
-                if (extract_xml_value(line, "Model",        xval, sizeof(xval)) && xval[0])
-                    strncpy(tmp_model,  xval, sizeof(tmp_model)  - 1);
-                if (extract_xml_value(line, "SerialNumber", xval, sizeof(xval)) && xval[0])
-                    strncpy(tmp_serial, xval, sizeof(tmp_serial) - 1);
-            }
-
-            /* Trigger: Name="PartitionTable" (not PartitionTableBytes) */
-            if (strstr(line, "\"PartitionTable\"") && !strstr(line, "PartitionTableBytes"))
-            {
-                char xval[32768] = "";
-                if (extract_xml_value(line, "PartitionTable", xval, sizeof(xval)) && xval[0]) {
-                    fmt = FORMAT_XML;
-                    build_device_label(tmp_mfr, tmp_model, tmp_serial);
-                    if (!collect_hex(xval, &buf, &buf_size, &len)) { free(buf); return 0; }
-                    break;  /* single-line */
-                }
-            }
-
-            continue;  /* no trigger found yet */
+            continue;  /* no PartitionTableCache on this line yet */
         }
         else if (fmt == FORMAT_REGEDIT)
         {
@@ -820,11 +738,12 @@ static void usage(const char *prog)
 {
     fprintf(stderr,
         "Usage: %s [-c|--csv]\n"
-        "  Decodes the SYSTEM hive's PartitionTableCache (GPT/MBR history) from stdin.\n"
-        "  Pipe regf_decode output in, e.g.:\n"
+        "  Decodes the SYSTEM registry's PartitionTableCache (GPT/MBR layout) from stdin.\n"
+        "  Accepts regf_decode output (REG_BINARY) or a regedit .reg hex export:\n"
         "    regf_decode -f -d \"*PartitionTableCache\" SYSTEM | %s\n"
-        "  (For the Event ID 1006 partition-diagnostic log, use pt_timeline instead.)\n",
-        prog, prog);
+        "    iconv -f utf16le -t utf8 < disk.reg | %s\n"
+        "  (For the Event ID 1006 partition-diagnostic log, use pt_timeline.)\n",
+        prog, prog, prog);
 }
 
 int main(int argc, char *argv[])
