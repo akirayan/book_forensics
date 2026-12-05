@@ -53,17 +53,18 @@ regf_decode -d "*PartitionTableCache" SYSTEM.hive | reg_ptcache
 単一の値なので `-f -p`(その値だけを 2 行で出す)を使うのが素直。
 
 ```sh
-regf_decode -f -p "/ROOT/Policy/PolAdtEv" SECURITY | reg_poladtev             # 日本語
-regf_decode -f -p "/ROOT/Policy/PolAdtEv" SECURITY | reg_poladtev --en        # 英語(auditpol と同じ語彙)
-regf_decode -f -p "/ROOT/Policy/PolAdtEv" SECURITY | reg_poladtev --csv       # CSV(日本語)
-regf_decode -f -p "/ROOT/Policy/PolAdtEv" SECURITY | reg_poladtev --csv --en  # CSV(英語)
+regf_decode -f -p "/ROOT/Policy/PolAdtEv" SECURITY | reg_poladtev             # 英語(既定)
+regf_decode -f -p "/ROOT/Policy/PolAdtEv" SECURITY | reg_poladtev --ja        # 日本語
+regf_decode -f -p "/ROOT/Policy/PolAdtEv" SECURITY | reg_poladtev --csv       # CSV(英語)
+regf_decode -f -p "/ROOT/Policy/PolAdtEv" SECURITY | reg_poladtev --csv --ja  # CSV(日本語)
 ```
 
-`--en` は `auditpol /get /category:*` と同じ英語の語彙(カテゴリ名・サブカテゴリ名・
+**既定は英語**で、`auditpol /get /category:*` と同じ語彙(カテゴリ名・サブカテゴリ名・
 Success/Failure)で出力する(ただし **PolAdtEv のバイト順**で並ぶ。auditpol の表示順
-とは異なる)。`--en` は人間向け表示にも CSV にも効く。CSV の列は
-`Category,CategoryGUID,ByteIndex,Subcategory,Setting,RawHex` で、文字列の列は `--en`
-に従い(既定は日本語)、`RawHex` は生の値(0〜3)。入力は `regf_decode` のパイプ
+とは異なる)。`--ja` を付けると日本語になり、人間向け表示にも CSV にも効く
+(`--en` も受け付けるが既定と同じ英語)。CSV の列は
+`Category,CategoryGUID,ByteIndex,Subcategory,Setting,RawHex` で、文字列の列は言語
+フラグに従い、`RawHex` は生の値(0〜3)。入力は `regf_decode` のパイプ
 (`…|REG_NONE|…`) / regedit の `.reg`(`"…"=hex:`) / 生の hex 列に対応。
 
 > `regf_decode -d "*PolAdtEv/(default)"` でも渡せる(`reg_poladtev` は `hex:`

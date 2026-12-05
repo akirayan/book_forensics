@@ -2,7 +2,7 @@
 
 書籍『デジタル・フォレンジックの原理』第6部「ログオンの痕跡」のハンズオン用に用意した、**Windows 11（日本語）での各種ログオンを観察したときのログ**です。すべて検証用 VM（`WIN11JA114`）から採取したもので、実在の個人情報・資格情報は含まれていません。
 
-このフォルダは複数の観点をまとめている。A〜F は**受け手側**のログオン（第6部）、G は**三ホストを貫く送信元 4648 / 7045**（第7部）。
+このフォルダは複数の観点をまとめている。A〜F は**受け手側**のログオン（第6部）、G は**三ホストを貫く送信元 4648 / 7045**（第7部）、H は**監査ポリシー**（`SECURITY` ハイブの `PolAdtEv`、第5部）。
 
 - **コンソールログオン**（`Security_console.evtx`）——物理/ローカルの対話ログオン。
 - **RDP ログオン**（`Security_rdp_*.evtx`）——3 クライアント（Windows `mstsc` / macOS / Linux `xfreerdp`）からの RDP と、乗っ取り検証。
@@ -11,6 +11,7 @@
 - **異常に見えるログ**（`Security_tunnel_case1.evtx` / `Security_tunnel_case2.evtx` / `Security_takeover3.evtx`）——踏み台経由 RDP の「名前と IP の食い違い」、**ループバック（`127.0.0.1`）からの RDP**（netsh portproxy ＋ PortProxy レジストリ）、乗っ取り／ロック解除で LogonType が揺れる様子。
 - **セッションそのもの**（`RCM.evtx` / `LSM.evtx`）——Security の監査設定とは独立に残る TerminalServices のセッションログ。
 - **SYSTEM として横へ（送信元 `4648` / `7045`）**（`*_outbound.evtx` / `samba_kali081_caseB.log`）——en121→ja114(SYSTEM)→kali081 の三ホスト連鎖。送信元の `4648`・サービス導入 `7045`・受け手 samba ログを突き合わせる（第7部）。
+- **監査ポリシー（`SECURITY` ハイブ）**（`SECURITY`）——これらの Security ログに「何が記録されるか」を決める `PolAdtEv`。`reg_poladtev` で復号し、takeover2/3 の監査 on/off の裏取りに使う（第5部）。
 
 ## ファイル
 
@@ -35,6 +36,7 @@
 | `System_ja114_outbound.evtx` | **中継（ja114）の System**（第7部）。サービス導入 **`7045`**（`casebsvc`・binPath に資格情報が**平文**・`Security UserID`＝導入者 SID `…-1001`）＋ `7000`/`7009`（起動失敗/タイムアウト）。clean、7 件 |
 | `TaskSched_ja114_outbound.evtx` | **中継（ja114）の TaskScheduler/Operational**（第7部）。`schtasks` のタスク登録・実行・削除に伴う一連（`100/102/129/200/201` ほか）。**このログは既定で無効**＝有効化しない限り着信側にほぼ痕跡が残らないことの実例。154 件 |
 | `samba_kali081_caseB.log` | **受け手（kali081）の samba 認証ログ**（1 行・第7部）。ja114 の★`4648` と**4ms 差で一致**する `NT_STATUS_OK`（`[KALI081]\endoaki`・`remote host 172.16.28.114`・`07:46:56.565 UTC`）。三ホスト連鎖の着地点 |
+| `SECURITY` | **監査ポリシーハイブ**（第5部）。`reg save HKLM\SECURITY` で保全した `SECURITY` ハイブ（原名のまま）。`Policy\PolAdtEv`（`REG_NONE`・152 バイト・9 カテゴリ）にこの端末の実効監査設定が刻まれている。`reg_poladtev` で復号する。Accounts 配下の SID はすべて組込み（唯一の機種固有は RID 501＝ビルトイン Administrator）＝個人ユーザー名は含まない |
 
 Security 系は `wevtutil epl`（エクスポート）で取り出しているため、ヘッダは正規化されており `flags=0x00(clean)` です。
 
@@ -62,6 +64,7 @@ Security 系は `wevtutil epl`（エクスポート）で取り出している�
 | `System_ja114_outbound.evtx` | `b93a31af824d2e40f8c9de3085ca6b6dfb927adcf15cfa913797d7215a14f735` |
 | `TaskSched_ja114_outbound.evtx` | `f17987ac523ec34f67ebefad7bce69882dd0dedb9bf7c54f8e5e198f6faa21d6` |
 | `samba_kali081_caseB.log` | `9d9d292917f9e6a04d5572707cf98e808580baba35b1fd3d3635908b642528ee` |
+| `SECURITY` | `4d11ccc57326dbc8208281b959bdc8da561fc7cdcf2902b51ca5170b87b9493b` |
 
 ```bash
 shasum -a 256 Security_console.evtx Security_rdp_normal.evtx Security_rdp_linux.evtx \
@@ -70,7 +73,8 @@ shasum -a 256 Security_console.evtx Security_rdp_normal.evtx Security_rdp_linux.
               Security_tunnel_case1.evtx Security_tunnel_case2.evtx portproxy_case2.reg \
               Security_takeover3.evtx RCM.evtx LSM.evtx RCM_dec1.evtx LSM_dec1.evtx \
               Security_en121_outbound.evtx Security_ja114_outbound.evtx \
-              System_ja114_outbound.evtx TaskSched_ja114_outbound.evtx samba_kali081_caseB.log
+              System_ja114_outbound.evtx TaskSched_ja114_outbound.evtx samba_kali081_caseB.log \
+              SECURITY
 ```
 
 ---
@@ -262,6 +266,32 @@ console↔RDP(`win11en121`/`kali081`) の間で入口を 5 回入れ替え、最
 - **点→線→面**——各 dfir ツールは先頭列を ISO-8601 UTC で揃えるので、`cat *.csv | sort` でホスト跨ぎ・痕跡跨ぎの統一タイムラインになる。`7045` の整理には本書の `dfir_service_added.sh`（`../../src/dfir_tools/`）を使う。
 
 詳細は本書第7部の横展開章を参照。
+
+---
+
+## H. 監査ポリシー（`SECURITY` ハイブの `PolAdtEv`）── 第5部
+
+A〜F の Security ログに「何が記録され、何が記録されないか」を決めているのが、この端末の
+監査ポリシーである。実効値は `SECURITY\Policy\PolAdtEv`（`REG_NONE`）にバイナリで刻まれ、
+電源を落としたディスクでも `auditpol` を使わずにここから読める。1 層目 `regf_decode` で
+値を取り出し、2 層目 `reg_poladtev` で解く（既定は英語表記、`--ja` で日本語）。
+
+```text
+$ regf_decode -f -p "/ROOT/Policy/PolAdtEv" SECURITY | reg_poladtev --ja
+  header : ver=0x0100  categories=9  count-offset=0x86
+■ ログオン/ログオフ  (Logon/Logoff) ...   12
+    [ 0] ログオン                             成功および失敗
+    [ 7] その他のログオン/ログオフ イベント 成功および失敗
+■ 詳細追跡  (Detailed Tracking) ...   6
+    [ 0] プロセス作成                       監査なし
+```
+
+この端末では **「ログオン」「その他のログオン/ログオフ イベント」が成功および失敗で監査オン**
+——だから `takeover2` 後半や `takeover3` で `4778`/`4779`/`4800`/`4801`（セッション移動・
+ロック/解除）が残る。逆に `takeover2` 前半はこの監査がオフで、同じ操作でも痕跡が出なかった。
+一方 **「プロセス作成」は監査なし**なので、この端末の Security ログに `4688` は期待できない。
+監査ポリシーを先に読むと、EVTX の「無い」が「元から録っていない」のか「消された」のかを
+切り分けられる——第5部「監査ポリシー — 何が記録されるか」の実データである。
 
 ---
 
