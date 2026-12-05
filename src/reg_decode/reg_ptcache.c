@@ -94,6 +94,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <unistd.h>   /* isatty, fileno */
 
 /* ------------------------------------------------------------------ */
 /* Layout constants (empirically verified)                            */
@@ -815,17 +816,37 @@ static void print_partition_table_cache(const uint8_t *buf, size_t len, int devi
 /* Entry point                                                         */
 /* ------------------------------------------------------------------ */
 
+static void usage(const char *prog)
+{
+    fprintf(stderr,
+        "Usage: %s [-c|--csv]\n"
+        "  Decodes the SYSTEM hive's PartitionTableCache (GPT/MBR history) from stdin.\n"
+        "  Pipe regf_decode output in, e.g.:\n"
+        "    regf_decode -f -d \"*PartitionTableCache\" SYSTEM | %s\n"
+        "  (For the Event ID 1006 partition-diagnostic log, use pt_timeline instead.)\n",
+        prog, prog);
+}
+
 int main(int argc, char *argv[])
 {
     /* Parse options */
     for (int i = 1; i < argc; i++) {
         if ((strcmp(argv[i], "--csv") == 0) || (strcmp(argv[i], "-c") == 0)) {
             g_csv_mode = 1;
+        } else if ((strcmp(argv[i], "-h") == 0) || (strcmp(argv[i], "--help") == 0)) {
+            usage(argv[0]);
+            return 0;
         } else {
             fprintf(stderr, "Unknown option: %s\n", argv[i]);
-            fprintf(stderr, "Usage: %s [-csv]\n", argv[0]);
+            usage(argv[0]);
             return 1;
         }
+    }
+
+    /* No piped input (stdin is a terminal) => show usage instead of blocking. */
+    if (isatty(fileno(stdin))) {
+        usage(argv[0]);
+        return 1;
     }
 
     uint8_t *buf;
