@@ -843,18 +843,12 @@ int main(int argc, char *argv[])
         }
     }
 
-    /* No input at all (terminal with no pipe, or an empty pipe) => show usage. */
+    /* No pipe at all (stdin is a terminal) => show usage instead of blocking.
+       An empty pipe (data が無い) is left to the normal path, which prints
+       "PartitionTableCache not found" to stderr. */
     if (isatty(fileno(stdin))) {
         usage(argv[0]);
         return 1;
-    }
-    {
-        int first = getc(stdin);
-        if (first == EOF) {   /* empty stdin, e.g. an empty pipe */
-            usage(argv[0]);
-            return 1;
-        }
-        ungetc(first, stdin);
     }
 
     uint8_t *buf;
