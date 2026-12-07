@@ -1,0 +1,140 @@
+C:\>set SIZE=40
+
+C:\>\mnt\fileserver\scripts\bl_create.cmd
+
+Microsoft DiskPart バージョン 10.0.26100.1
+
+Copyright (C) Microsoft Corporation.
+コンピューター: WIN11JA114
+
+  100% 完了しました
+
+DiskPart により、仮想ディスク ファイルが正常に作成されました。
+
+DiskPart により、仮想ディスク ファイルが選択されました。
+
+  100% 完了しました
+
+DiskPart により、仮想ディスク ファイルがアタッチされました。
+
+DiskPart は選択されたディスクを MBR フォーマットに正常に変換しました。
+
+DiskPart は指定したパーティションの作成に成功しました。
+
+  100% 完了しました
+
+DiskPart は、ボリュームのフォーマットを完了しました。
+
+DiskPart はドライブ文字またはマウント ポイントを正常に割り当てました。
+
+[*] Type the password "hellobitlocker" (twice) at the next prompt.
+BitLocker ドライブ暗号化: 構成ツール Version 10.0.26100
+Copyright (C) 2013 Microsoft Corporation. All rights reserved.
+
+ボリュームの保護に使用するパスワードを入力します:
+
+パスワードをもう一度入力することで確認します:
+
+追加されたキーの保護機能:
+
+    パスワード:
+      ID: {FA09F4ED-C953-41A2-8479-993DF2BBB60B}
+
+BitLocker ドライブ暗号化: 構成ツール Version 10.0.26100
+Copyright (C) 2013 Microsoft Corporation. All rights reserved.
+
+追加されたキーの保護機能:
+
+    数字パスワード:
+      ID: {16E55398-9248-4B5A-8906-9FDD8BEFC143}
+      パスワード:
+        070334-393646-467775-682682-533555-297781-140327-139106
+
+必要な操作:
+
+    1。この数字の回復パスワードを、使用しているコンピューター
+    以外のセキュリティ保護された場所に保存してください:
+
+    070334-393646-467775-682682-533555-297781-140327-139106
+
+    データの消失を防ぐために、このパスワードを直ちに保存してください。
+    このパスワードで、暗号化ボリュームのロックを解除できます。
+
+BitLocker ドライブ暗号化: 構成ツール Version 10.0.26100
+Copyright (C) 2013 Microsoft Corporation. All rights reserved.
+
+ボリューム X: [BLTEST]
+[データ ボリューム]
+暗号化は現在実行中です。
+
+[*] Encrypting (small volume, a few seconds). Checking status...
+BitLocker ドライブ暗号化: 構成ツール Version 10.0.26100
+Copyright (C) 2013 Microsoft Corporation. All rights reserved.
+
+ボリューム X: [BLTEST]
+[データ ボリューム]
+
+    サイズ:                 0.04 GB
+    BitLocker のバージョン: 2.0
+    変換状態:               完全に暗号化されています
+    暗号化された割合:       100.0%
+    暗号化の方法:           XTS-AES 128
+    保護状態:               保護はオンです
+    ロック状態:             ロック解除
+    識別子フィールド:       不明
+    自動ロック解除:         無効
+    キーの保護機能:
+        パスワード
+        数字パスワード
+
+
+[*] Recovery key -- SAVE the "Numerical Password" shown below:
+BitLocker ドライブ暗号化: 構成ツール Version 10.0.26100
+Copyright (C) 2013 Microsoft Corporation. All rights reserved.
+
+ボリューム X: [BLTEST]
+すべてのキーの保護機能
+
+    パスワード:
+      ID: {FA09F4ED-C953-41A2-8479-993DF2BBB60B}
+
+    数字パスワード:
+      ID: {16E55398-9248-4B5A-8906-9FDD8BEFC143}
+      パスワード:
+        070334-393646-467775-682682-533555-297781-140327-139106
+
+
+Microsoft DiskPart バージョン 10.0.26100.1
+
+Copyright (C) Microsoft Corporation.
+コンピューター: WIN11JA114
+
+DiskPart により、仮想ディスク ファイルが選択されました。
+
+DiskPart により、仮想ディスク ファイルがデタッチされました。
+
+[*] Done. VHD = C:\bl_test_small.vhd
+[*] Copy the VHD and the recovery key to the case folder for analysis.
+
+C:\>dir
+ ドライブ C のボリューム ラベルがありません。
+ ボリューム シリアル番号は AA67-83A8 です
+
+ C:\ のディレクトリ
+
+2026/12/07  10:03        41,943,552 bl_test_small.vhd
+2026/12/03  10:58    <DIR>          cases
+2025/06/08  00:41    <DIR>          inetpub
+2026/11/25  23:04    <DIR>          mnt
+2024/04/01  17:45    <DIR>          PerfLogs
+2026/01/12  19:21    <DIR>          Program Files
+2025/06/08  00:52    <DIR>          Program Files (x86)
+2026/12/02  15:56    <DIR>          share
+2026/11/26  15:58    <DIR>          Users
+2026/12/05  18:31    <DIR>          Windows
+               1 個のファイル          41,943,552 バイト
+               9 個のディレクトリ  32,046,555,136 バイトの空き領域
+
+C:\>copy bl_test_small.vhd \mnt\fileserver\cases\case_bitlocker
+        1 個のファイルをコピーしました。
+

@@ -6,7 +6,7 @@
 ## なぜ「作る」スクリプトなのか
 
 完全暗号化した BitLocker ボリュームは**暗号文＝非圧縮**で、実運用サイズ（GB 級）だと
-公開リポジトリに載せられない。そこで ~32 MB の小さな VHD を各自で生成し、Linux 側で
+公開リポジトリに載せられない。そこで ~40 MB の小さな VHD を各自で生成し、Linux 側で
 `dislocker` → `mft_decode` と解析する、という再現可能な流れにしている。鍵（回復キー）は
 生成のたびに新しくなるので、**作った本人が本当の鍵で解く**——テスト用の固定鍵を配る
 よりフォレンジックとして素直である。
@@ -22,14 +22,14 @@ bl_create.cmd
 - 途中、BitLocker のパスワードとして `hellobitlocker` を 2 回入力する。
 - `manage-bde -protectors -get` が表示する **Numerical Password（回復キー）を控える**。
   これが Linux 側の `dislocker` に渡す鍵になる。
-- 既定で `C:\bl_test_small.vhd`・32 MB。`set SIZE=64` 等で上書き可（32 MB で
-  BitLocker が通らない環境では 64 MB に上げる）。
+- 既定で `C:\bl_test_small.vhd`・40 MB。`set SIZE=64` 等で上書き可（極小ボリュームは
+  BitLocker に拒否されるので、`-on` がエラーなら上げる。40 MB は実績あり）。
 
 できあがるもの：
 
 | 項目 | 値 |
 |---|---|
-| VHD | `C:\bl_test_small.vhd`（32 MB・固定・MBR・NTFS・ラベル BLTEST） |
+| VHD | `C:\bl_test_small.vhd`（40 MB・固定・MBR・NTFS・ラベル BLTEST） |
 | 暗号化 | XTS-AES-128・完全暗号化 |
 | プロテクター | ユーザーパスワード `hellobitlocker` ＋ 数値回復キー（毎回新規） |
 | 中身 | `\Documents\report.docx`・`\secret.txt`・`\test.txt` |

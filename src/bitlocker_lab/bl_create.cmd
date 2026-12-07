@@ -1,11 +1,11 @@
 @echo off
 rem ============================================================================
 rem  bl_create.cmd  -  Build a small BitLocker test volume for the book's
-rem  "BitLocker" chapter hands-on (part02_06 / 第2部). Run ON a Windows host
+rem  "BitLocker" chapter hands-on (part02_06). Run ON a Windows host
 rem  (e.g. WIN11JA114) in an ELEVATED (Administrator) command prompt.
 rem
 rem  Why small: a full 1 GB BitLocker VHD is incompressible (ciphertext) and
-rem  cannot go in the public repo. This makes a ~32 MB fixed VHD instead, so the
+rem  cannot go in the public repo. This makes a ~40 MB fixed VHD instead, so the
 rem  decrypt + MFT hands-on is reproducible on any OS from a repo-sized sample.
 rem
 rem  What it makes (steps 1-4 below):
@@ -23,7 +23,8 @@ rem  run generates a NEW recovery key; the password stays hellobitlocker.
 rem
 rem  Override params before running if needed:
 rem    set VHD=C:\bl_test_small.vhd
-rem    set SIZE=32              (MB; raise to 64 if BitLocker refuses 32)
+rem    set SIZE=40              (MB; 40 works; too-small volumes are refused by
+rem                             BitLocker, so raise further if -on errors)
 rem
 rem  Analysis side (Linux, see part02_06). Find the partition-1 offset first
 rem  (the "-FVE-FS-" signature; 1 MiB or 65536 depending on alignment), then:
@@ -33,7 +34,7 @@ rem    mft_decode /mnt/bl/dislocker-file      # MFT investigation (report.docx e
 rem ============================================================================
 setlocal
 if "%VHD%"==""  set VHD=C:\bl_test_small.vhd
-if "%SIZE%"=="" set SIZE=32
+if "%SIZE%"=="" set SIZE=40
 
 rem --- step 1: create + attach + format a fixed VHD, assign X: ---
 > "%TEMP%\mkbl.txt" (
