@@ -2,7 +2,7 @@
 #   「単一 .c = 単一バイナリ」方式(reg_decode と同じ)。
 #   ツールを足すときは TOOLS に名前を足すだけ。
 #   lifecycle.sh は検証用シェルスクリプト(ビルド対象外・配備のみ)。
-#   *.vmdk / *.vhd.gz は検証用データで実行ファイルではない(配備しない)。
+#   検証用データ(*.vmdk / *.vhd.gz)は data/case_ntfs/ に置く(ここには無い)。
 CC      := gcc
 CFLAGS  := -Wall -Wextra -O2 -std=gnu11
 LDFLAGS :=
