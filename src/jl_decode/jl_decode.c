@@ -835,8 +835,12 @@ static int destlist_parse(const uint8_t *data, size_t size, DestList *dl)
         DestListEntry *e = &dl->entries[parsed];
 
         if (is_v6) {
-            /* ---- Version 6: 固定サイズ 0xEA bytes ---- */
-            if (offset + DESTLIST_V6_ENTRY_SIZE > size) break;
+            /* ---- Version 6: 可変長エントリ ----
+             * 固定ヘッダ 0x82 bytes + path(path_size*2) + 末尾4バイト。
+             * 旧実装は「固定0xEA」と誤認していた(0xEA = 0x82 + 50文字*2 + 4 に
+             * 偶然一致するだけ)。パスが長い/短いエントリでストライドがずれ、
+             * 2つ目以降を取りこぼしていた。 */
+            if (offset + DESTLIST_V6_FIXED > size) break;
 
             memcpy(&e->checksum, data + offset + 0x00, 8);
 
@@ -869,17 +873,16 @@ static int destlist_parse(const uint8_t *data, size_t size, DestList *dl)
             e->pin_status = 0xFFFFFFFF;  /* unpinned扱い */
 
             /* path @ 0x82 (path_size @ 0x80) */
-            {
-                uint16_t path_size;
-                memcpy(&path_size, data + offset + 0x80, 2);
-                if (path_size > 0 &&
-                    offset + DESTLIST_V6_FIXED + (size_t)path_size * 2 <= size) {
-                    utf16le_to_utf8(data + offset + DESTLIST_V6_FIXED,
-                                    path_size, e->path, sizeof(e->path));
-                }
+            uint16_t path_size = 0;
+            memcpy(&path_size, data + offset + 0x80, 2);
+            if (path_size > 0 &&
+                offset + DESTLIST_V6_FIXED + (size_t)path_size * 2 <= size) {
+                utf16le_to_utf8(data + offset + DESTLIST_V6_FIXED,
+                                path_size, e->path, sizeof(e->path));
             }
 
-            offset += DESTLIST_V6_ENTRY_SIZE;
+            /* 可変長で前進: 0x82(固定) + path_size*2 + 末尾4バイト */
+            offset += DESTLIST_V6_FIXED + (size_t)path_size * 2 + 4;
 
         } else {
             /* ---- Version 1 / 3 / 4 ---- */
@@ -963,6 +966,22 @@ typedef struct {
  * 出力関数 (詳細モード)
  * ============================================================ */
 
+/* エントリの「本当のパス」を選ぶ。
+ * DestListのpathはUTF-16LE由来で日本語も正しく出る。ドライブ文字(X:)やUNC(\\)で
+ * 始まる実パスはこれを優先する ―― 埋め込みLNKのLocalBasePathはShift-JIS(ANSI)で
+ * 格納され、WorkingDir/RelativePathを欠くと日本語が文字化けするため。
+ * knownfolder:{GUID} やプロトコル(ms-...)のときは、LNK側が解決済みの実パスを
+ * 持つのでそちらを採る。 */
+static const char *jl_best_path(const DestListEntry *e, const LnkFile *lnk)
+{
+    int dest_is_fs = (e->path[0] && e->path[1] == ':') ||
+                     (e->path[0] == '\\' && e->path[1] == '\\');
+    if (dest_is_fs)        return e->path;
+    if (lnk->target_path[0]) return lnk->target_path;
+    if (e->path[0])        return e->path;
+    return "";
+}
+
 static void print_detail(const JumpList *jl, const CfbCtx *cfb,
                           const char *filename)
 {
@@ -1001,7 +1020,7 @@ static void print_detail(const JumpList *jl, const CfbCtx *cfb,
                 if (lnk_parse_buf(lnk_data, lnk_size, &lnk) == 0) {
                     printf("  [LNK Info]\n");
                     printf("    Target Path   : %s\n",
-                           lnk.target_path[0] ? lnk.target_path : "N/A");
+                           jl_best_path(e, &lnk)[0] ? jl_best_path(e, &lnk) : "N/A");
                     printf("    Drive Type    : %s\n",
                            drive_type_str(lnk.volume_info.drive_type));
                     printf("    Drive Serial  : %08X\n",
@@ -1081,8 +1100,8 @@ static void print_csv_entry(const DestListEntry *e, const LnkFile *lnk,
     /* lnk_file (固定第2列) */
     printf("\"%s\",", jl_filename);
 
-    /* target_path */
-    CSV_FIELD(lnk->target_path[0] ? lnk->target_path : "");
+    /* target_path: DestListのUTF-16パス(実パス)を優先、knownfolder等はLNK側 */
+    CSV_FIELD(jl_best_path(e, lnk));
 
     /* target_mtime */
     printf("%s,", t_mtime[0] ? t_mtime : "");
