@@ -1055,9 +1055,11 @@ static void print_detail(const JumpList *jl, const CfbCtx *cfb,
 
 /* ============================================================
  * 出力関数 (CSVモード)
- * 列: timestamp,lnk_file,target_path,target_mtime,target_ctime,
+ * 列: timestamp,jumplist_file,target_path,target_mtime,target_ctime,
  *     target_size,drive_type,drive_serial,volume_label,
  *     working_dir,arguments,access_count
+ *   ※第2列は JumpList ファイル(*.automaticDestinations-ms)。lnk_decode の
+ *     lnk_file 列に対応する(統合時は source 等の共通名に揃える)。
  * ============================================================ */
 
 #define CSV_FIELD(s) do { \
@@ -1075,7 +1077,7 @@ static void print_detail(const JumpList *jl, const CfbCtx *cfb,
 
 static void print_csv_header(void)
 {
-    printf("timestamp,lnk_file,target_path,"
+    printf("timestamp,jumplist_file,target_path,"
            "target_mtime,target_ctime,target_size,"
            "drive_type,drive_serial,volume_label,"
            "working_dir,arguments,access_count\n");
@@ -1097,7 +1099,7 @@ static void print_csv_entry(const DestListEntry *e, const LnkFile *lnk,
     const char *ts = t_mod[0] ? t_mod : t_mtime;
     printf("%s,", ts);
 
-    /* lnk_file (固定第2列) */
+    /* jumplist_file (固定第2列: このレコードのソース JumpList) */
     printf("\"%s\",", jl_filename);
 
     /* target_path: DestListのUTF-16パス(実パス)を優先、knownfolder等はLNK側 */
