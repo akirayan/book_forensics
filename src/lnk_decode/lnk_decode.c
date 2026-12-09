@@ -2,9 +2,9 @@
  * lnk_decode.c - Windows LNK (Shell Link) file forensic decoder
  *
  * MS-SHLLINK仕様に基づいたLNKファイルパーサー。外部ライブラリ非依存。
- * Usage: lnk_decode file.lnk        # 詳細表示
- *        lnk_decode -c file.lnk     # CSV出力(ヘッダなし)
- *        lnk_decode -ch file.lnk    # CSV出力(ヘッダあり)
+ * Usage: lnk_decode file.lnk [...]     # 詳細表示(複数ファイル可)
+ *        lnk_decode -c  file.lnk [...] # CSV出力(ヘッダなし)
+ *        lnk_decode -ch *.lnk          # CSV出力(ヘッダは先頭1回)
  *
  * Compile: gcc -Wall -Wextra -O2 -std=gnu11 -o lnk_decode lnk_decode.c
  *          (または make)
@@ -194,7 +194,9 @@ static time_t filetime_to_timet(FileTime ft)
     /* 1601-01-01から1970-01-01までのオフセット: 11644473600秒 */
     t /= 10000000ULL;    /* 100ns → 秒 */
     if (t < 11644473600ULL) return 0;
-    return (time_t)(t - 11644473600ULL);
+    t -= 11644473600ULL;              /* 1601→1970エポック変換 */
+    if (t > 4102444800ULL) return 0;  /* 2100年以降は無効値とみなす(誤読防止) */
+    return (time_t)t;
 }
 
 /* time_t → "YYYY-MM-DD HH:MM:SS UTC" 文字列 */
@@ -859,9 +861,9 @@ void lnk_free(LnkFile *lnk)
 static void usage(const char *prog)
 {
     fprintf(stderr, "Usage:\n");
-    fprintf(stderr, "  %s file.lnk          # 詳細出力\n", prog);
-    fprintf(stderr, "  %s -c file.lnk       # CSV出力 (ヘッダなし)\n", prog);
-    fprintf(stderr, "  %s -ch file.lnk      # CSV出力 (ヘッダあり)\n", prog);
+    fprintf(stderr, "  %s file.lnk [...]     # 詳細出力 (複数可)\n", prog);
+    fprintf(stderr, "  %s -c  file.lnk [...] # CSV出力 (ヘッダなし)\n", prog);
+    fprintf(stderr, "  %s -ch *.lnk          # CSV出力 (ヘッダは先頭1回)\n", prog);
 }
 
 int main(int argc, char *argv[])
@@ -873,6 +875,7 @@ int main(int argc, char *argv[])
     if (argc < 2) { usage(argv[0]); return 1; }
 
     int i;
+    /* 第1パス: オプション解釈 */
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-c") == 0) {
             csv_mode = 1;
@@ -883,29 +886,36 @@ int main(int argc, char *argv[])
             fprintf(stderr, "Error: Unknown option: %s\n", argv[i]);
             usage(argv[0]);
             return 1;
-        } else {
-            filename = argv[i];
         }
     }
 
-    if (!filename) {
+    /* 第2パス: ファイルを順に処理。複数ファイル(例: *.lnk)を一括処理でき、
+       CSVヘッダは先頭で1度だけ出す。1件のパース失敗では止めず次へ進む。 */
+    int nfiles = 0, printed_header = 0, rc = 0;
+    for (i = 1; i < argc; i++) {
+        if (argv[i][0] == '-') continue;
+        filename = argv[i];
+        nfiles++;
+
+        LnkFile lnk;
+        if (lnk_parse(filename, &lnk) != 0) { rc = 1; continue; }
+
+        if (csv_mode) {
+            if (csv_header && !printed_header) {
+                lnk_print_csv_header();
+                printed_header = 1;
+            }
+            lnk_print_csv(&lnk, filename);
+        } else {
+            lnk_print_detail(&lnk, filename);
+        }
+        lnk_free(&lnk);
+    }
+
+    if (nfiles == 0) {
         fprintf(stderr, "Error: No input file specified\n");
         usage(argv[0]);
         return 1;
     }
-
-    LnkFile lnk;
-    if (lnk_parse(filename, &lnk) != 0) {
-        return 1;
-    }
-
-    if (csv_mode) {
-        if (csv_header) lnk_print_csv_header();
-        lnk_print_csv(&lnk, filename);
-    } else {
-        lnk_print_detail(&lnk, filename);
-    }
-
-    lnk_free(&lnk);
-    return 0;
+    return rc;
 }
