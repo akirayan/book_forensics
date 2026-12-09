@@ -8,7 +8,7 @@ JumpList が LNK 単体では分からない **「どのアプリで・何回」
 
 > [!NOTE]
 > ハンズオンの基本は**読者が自分で作る**こと。Windows で、あるテキストファイルを
-> **メモ帳で1回・別のエディタで複数回**開き、`%APPDATA%\Microsoft\Windows\Recent\
+> **メモ帳で2回・別のエディタで1回**開き、`%APPDATA%\Microsoft\Windows\Recent\
 > AutomaticDestinations\` を採取して `jl_decode` にかける。ここの公開データは、自分で
 > 作らない・作れない読者が**本書の出力と突き合わせて検証する**ためのフォールバックである。
 > 自作データは AppID・ドライブシリアル・タイムスタンプが当然ちがうが、構造と読みは同じになる。
@@ -17,8 +17,8 @@ JumpList が LNK 単体では分からない **「どのアプリで・何回」
 
 | ファイル(AppID) | 採取機 | 内容 | 使いどころ |
 |---|---|---|---|
-| `5f7b5f1e01b83767` | win11ja114 | **アプリA** が `Desktop\新規 テキスト ドキュメント.txt`(1回) と `Downloads\test file.txt`(1回) | 「どのアプリで・何回」の核 |
-| `a61657a5e5dfbdc` | win11ja114 | **アプリB** が**同じ** `…\新規 テキスト ドキュメント.txt`(**2回**) と `test file.txt`(1回) | 同一ファイルを別アプリが開いた＝AppID で識別・AccessCount で頻度 |
+| `a61657a5e5dfbdc` | win11ja114 | **メモ帳（Windows 11）** が `Desktop\新規 テキスト ドキュメント.txt`(**2回**) と `Downloads\test file.txt`(1回) | 「どのアプリで・何回」の核。AppID は AUMID `Microsoft.WindowsNotepad_8wekyb3d8bbwe!App` の CRC-64（先頭0省略で15桁） |
+| `5f7b5f1e01b83767` | win11ja114 | **別のテキストエディタ** が**同じ** `…\新規 テキスト ドキュメント.txt`(1回) と `test file.txt`(1回) | 同一ファイルを別アプリが開いた＝AppID で識別・AccessCount で頻度 |
 | `5a2098e080cf7ac4` | — | **空の DestList**（起動後に一度もファイルを開いていないアプリ） | 「空それ自体が情報」 |
 | `f01b4d95cf55d32a` | desktop-oek698c | **エクスプローラー** が Desktop/Downloads/Videos/Music/Pictures/Documents を 5/4/3/3/3/3 回 | `knownfolder:{GUID}` の解決・アクセス頻度（別の採取機） |
 | `dd7c3b1adb1c168b` | — | `ms-gamingoverlay://…`（プロトコル） | 「JumpList はユーザーファイルばかりではない」 |
