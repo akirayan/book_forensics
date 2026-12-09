@@ -1,0 +1,39 @@
+==========================================================
+  JumpList File : 5f7b5f1e01b83767.automaticDestinations-ms
+  AppID         : 5f7b5f1e01b83767
+  DestList Ver  : 6
+  Entry Count   : 2 (parsed: 2)
+==========================================================
+
+[Entry 1]
+  Stream Name   : 2
+  Access Count  : 1
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : win11ja114
+  Path (DestList): C:\Users\endoaki\Desktop\新規 テキスト ドキュメント.txt
+  [LNK Info]
+    Target Path   : C:\Users\endoaki\Desktop\新規 テキスト ドキュメント.txt
+    Drive Type    : Fixed
+    Drive Serial  : AA6783A8
+    Target CTime  : 2026-02-28 07:15:43 UTC
+    Target ATime  : 2026-02-28 07:15:43 UTC
+    Target MTime  : 2026-02-28 07:15:43 UTC
+    File Size     : 0 bytes
+
+[Entry 2]
+  Stream Name   : 1
+  Access Count  : 1
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : win11ja114
+  Path (DestList): C:\Users\endoaki\Downloads\test file.txt
+  [LNK Info]
+    Target Path   : C:\Users\endoaki\Downloads\test file.txt
+    Drive Type    : Fixed
+    Drive Serial  : AA6783A8
+    Target CTime  : 2026-02-28 07:14:47 UTC
+    Target ATime  : 2026-02-28 07:14:47 UTC
+    Target MTime  : 2026-02-28 07:14:47 UTC
+    File Size     : 11 bytes
+
