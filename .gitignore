@@ -11,6 +11,7 @@ src/evtx_decode/evtx_decode
 src/regf_decode/regf_decode
 src/lnk_decode/lnk_decode
 src/jl_decode/jl_decode
+src/jl_appid/jl_appid
 src/fat_decode/fat_decode
 src/gpt_decode/gpt_decode
 src/mbr_decode/mbr_decode
