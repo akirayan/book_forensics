@@ -1,6 +1,6 @@
 ==========================================================
   JumpList File : a52b0784bd667468.automaticDestinations-ms
-  AppID         : a52b0784bd667468
+  AppID         : a52b0784bd667468 (Photos)
   DestList Ver  : 6
   Entry Count   : 4 (parsed: 4)
 ==========================================================

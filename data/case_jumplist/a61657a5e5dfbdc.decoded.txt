@@ -1,6 +1,6 @@
 ==========================================================
   JumpList File : a61657a5e5dfbdc.automaticDestinations-ms
-  AppID         : a61657a5e5dfbdc
+  AppID         : a61657a5e5dfbdc (Notepad, Windows 11)
   DestList Ver  : 6
   Entry Count   : 2 (parsed: 2)
 ==========================================================
