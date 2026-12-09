@@ -699,6 +699,8 @@ void lnk_print_detail(const LnkFile *lnk, const char *filename)
            lnk->strings.arguments     ? lnk->strings.arguments     : "N/A");
     printf("  Icon Location   : %s\n",
            lnk->strings.icon_location ? lnk->strings.icon_location : "N/A");
+    /* IconIndex: ヘッダ0x38の符号付きLE int32。負値はリソースIDを表す */
+    printf("  Icon Index      : %d\n", (int32_t)lnk->header.icon_index);
     printf("\n");
 
     /* LNKヘッダ情報 */

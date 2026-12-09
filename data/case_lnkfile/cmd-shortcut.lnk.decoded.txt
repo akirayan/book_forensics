@@ -22,6 +22,7 @@
   Working Dir     : C:\Windows\System32
   Arguments       : /c "echo %date% %time% > %TEMP%\now.txt"
   Icon Location   : C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+  Icon Index      : 11
 
 [LNK Header]
   Show Command    : Minimized

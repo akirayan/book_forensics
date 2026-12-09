@@ -22,6 +22,7 @@
   Working Dir     : C:\Windows
   Arguments       : N/A
   Icon Location   : N/A
+  Icon Index      : 0
 
 [LNK Header]
   Show Command    : Normal
