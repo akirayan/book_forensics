@@ -1,0 +1,30 @@
+==========================================================
+  LNK File: notepad-shortcut.lnk
+==========================================================
+
+[Target File Information]
+  Target Path     : C:\Windows\notepad.exe
+  File Size       : 327168 bytes
+  Creation Time   : 2026-11-26 02:42:26 UTC
+  Access Time     : 2026-12-09 01:02:21 UTC
+  Write Time      : 2026-11-26 02:42:26 UTC
+  File Attributes : Archive (0x00000020)
+
+[Volume Information]
+  Drive Type      : Fixed (Local)
+  Drive Serial    : AA6783A8
+  Volume Label    : (none)
+  Local Base Path : C:\Windows\notepad.exe
+
+[String Data]
+  Description     : N/A
+  Relative Path   : ..\..\..\Windows\notepad.exe
+  Working Dir     : C:\Windows
+  Arguments       : N/A
+  Icon Location   : N/A
+
+[LNK Header]
+  Show Command    : Normal
+  Link Flags      : HasLinkTargetIDList HasLinkInfo HasRelativePath HasWorkingDir IsUnicode (0x0008009B)
+  LNK File Size   : 1143 bytes
+

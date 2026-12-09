@@ -1,0 +1,30 @@
+==========================================================
+  LNK File: cmd-shortcut.lnk
+==========================================================
+
+[Target File Information]
+  Target Path     : C:\Windows\System32\cmd.exe
+  File Size       : 545280 bytes
+  Creation Time   : 2026-11-26 02:41:49 UTC
+  Access Time     : 2026-12-09 01:06:52 UTC
+  Write Time      : 2026-11-26 02:41:49 UTC
+  File Attributes : Archive (0x00000020)
+
+[Volume Information]
+  Drive Type      : Fixed (Local)
+  Drive Serial    : AA6783A8
+  Volume Label    : (none)
+  Local Base Path : C:\Windows\System32\cmd.exe
+
+[String Data]
+  Description     : test lnk file with pdf icon
+  Relative Path   : ..\..\..\Windows\System32\cmd.exe
+  Working Dir     : C:\Windows\System32
+  Arguments       : /c "echo %date% %time% > %TEMP%\now.txt"
+  Icon Location   : C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+
+[LNK Header]
+  Show Command    : Minimized
+  Link Flags      : HasLinkTargetIDList HasLinkInfo HasName HasRelativePath HasWorkingDir HasArguments HasIconLocation IsUnicode (0x000840FF)
+  LNK File Size   : 2754 bytes
+
