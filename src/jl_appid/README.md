@@ -45,3 +45,20 @@ Microsoft.WindowsNotepad_8wekyb3d8bbwe!App  -> a61657a5e5dfbdc   (Windows 11 メ
 
 本書の検証データ `data/case_jumplist` の `a61657a5e5dfbdc` が、Windows 11 のメモ帳だと
 これで確かめられる。
+
+## 同梱の AppID 一覧（appids.csv）
+
+`appids.csv` は、検証機（Windows 11・`win11ja114`）の `Get-StartApps` が返すアプリ一覧の
+各 AppUserModelID／パスを本ツールで CRC-64 した **AppID → アプリ名** の対応表である
+（列：`appid,app_name,source`）。JLECmd の `AppIdsList.txt` に相当する逆引き用の素材で、
+JumpList のファイル名から `grep` で引ける。
+
+```bash
+grep '^a61657a5e5dfbdc' appids.csv   # -> a61657a5e5dfbdc,メモ帳,Microsoft.WindowsNotepad_...!App
+```
+
+本書で実データから特定した `a52b…`（フォト）・`f01b…`（エクスプローラー＝フォルダ）・
+`1b4d…`（explorer.exe）・`5f7b…`（エクスプローラー＝開いたファイル。これは計算で求まらない
+内部 AppID）も収録してある。別の端末で引きたいときは、その端末の `Get-StartApps` の出力を
+同じ要領で `jl_appid` に通せば、自分の一覧を作れる（本リストはあくまで一例）。
+
