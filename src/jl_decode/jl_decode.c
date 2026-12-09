@@ -982,12 +982,36 @@ static const char *jl_best_path(const DestListEntry *e, const LnkFile *lnk)
     return "";
 }
 
+/* 既知 AppID → アプリ名の小さな組み込みリスト(参考表示用)。
+ * AppID はアプリのパス/AUMID の CRC-64 で、逆引きには表が要る(自作 jl_appid で計算・検証できる)。
+ * ファイル名は先頭0が省かれるため15桁になることがある。大小は無視して照合。 */
+struct appid_name { const char *id; const char *name; };
+static const struct appid_name APPID_NAMES[] = {
+    { "a61657a5e5dfbdc",  "Notepad, Windows 11"    },
+    { "9b9cdc69c1c24e2b", "Notepad, x64"           },
+    { "918e0ecb43d17e23", "Notepad, x86"           },
+    { "a52b0784bd667468", "Photos"                 },
+    { "ccba5a5986c77e43", "Microsoft Edge"         },
+    { "f01b4d95cf55d32a", "Explorer, folders"      },
+    { "1b4dd67f29cb1962", "explorer.exe"           },
+    { "5f7b5f1e01b83767", "Explorer, recent files" },
+    { NULL, NULL }
+};
+static const char *appid_name_lookup(const char *id)
+{
+    for (const struct appid_name *a = APPID_NAMES; a->id; a++)
+        if (strcasecmp(a->id, id) == 0) return a->name;
+    return NULL;
+}
+
 static void print_detail(const JumpList *jl, const CfbCtx *cfb,
                           const char *filename)
 {
     printf("==========================================================\n");
     printf("  JumpList File : %s\n", filename);
-    printf("  AppID         : %s\n", jl->appid);
+    const char *app = appid_name_lookup(jl->appid);
+    if (app) printf("  AppID         : %s (%s)\n", jl->appid, app);
+    else     printf("  AppID         : %s\n", jl->appid);
     printf("  DestList Ver  : %u\n", jl->destlist.version);
     printf("  Entry Count   : %u (parsed: %u)\n",
            jl->destlist.entry_count, jl->destlist.parsed_count);

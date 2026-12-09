@@ -19,7 +19,8 @@ LNK 解析ロジックは `lnk_decode.c` と同一のものを内蔵している
 - 各エントリの `AccessCount`（アクセス回数）・`NetBIOSName`（コンピュータ名）・`LastModified` の取り出し
 - 番号ストリーム＝内蔵 LNK の解析（ターゲットパス・タイムスタンプ・ドライブ情報）
 - `knownfolder:{GUID}` 形式の Destin パスはそのまま保持（実パスは内蔵 LNK 側が優先）
-- 出力：既定の詳細表示 / CSV（`lnk_decode` と同一列 ＋ `access_count`）
+- 詳細表示では、既知の AppID に**参考アプリ名**を併記（例 `a61657a5e5dfbdc (Notepad, Windows 11)`）。小さな組み込みリストで引くだけなので、未知の AppID には付かない。裏取り・計算は `jl_appid` で行う
+- 出力：既定の詳細表示 / CSV（`lnk_decode` と揃え、第2列は `jumplist_file`、末尾に `access_count`）
 
 ## 処理の流れ
 
