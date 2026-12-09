@@ -1,0 +1,71 @@
+==========================================================
+  JumpList File : a52b0784bd667468.automaticDestinations-ms
+  AppID         : a52b0784bd667468
+  DestList Ver  : 6
+  Entry Count   : 4 (parsed: 4)
+==========================================================
+
+[Entry 1]
+  Stream Name   : 4
+  Access Count  : 1
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : win11ja114
+  Path (DestList): C:\Users\endoaki\Pictures\fujisan-night1.jpeg
+  [LNK Info]
+    Target Path   : C:\Users\endoaki\Pictures\fujisan-night1.jpeg
+    Drive Type    : Fixed
+    Drive Serial  : AA6783A8
+    Target CTime  : 2026-11-27 02:05:38 UTC
+    Target ATime  : 2026-12-09 06:52:32 UTC
+    Target MTime  : 2026-11-25 00:24:01 UTC
+    File Size     : 121755 bytes
+
+[Entry 2]
+  Stream Name   : 3
+  Access Count  : 1
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : win11ja114
+  Path (DestList): C:\Users\endoaki\Pictures\fujisan-momiji3.jpeg
+  [LNK Info]
+    Target Path   : C:\Users\endoaki\Pictures\fujisan-momiji3.jpeg
+    Drive Type    : Fixed
+    Drive Serial  : AA6783A8
+    Target CTime  : 2026-11-27 02:05:38 UTC
+    Target ATime  : 2026-12-09 06:52:29 UTC
+    Target MTime  : 2026-11-25 00:25:17 UTC
+    File Size     : 381718 bytes
+
+[Entry 3]
+  Stream Name   : 2
+  Access Count  : 1
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : N/A
+  Path (DestList): ms-photos:spareprocess-viewer
+  [LNK Info]
+    Target Path   : ms-photos:spareprocess-viewer
+    Drive Type    : Unknown
+    Drive Serial  : 00000000
+    Target CTime  : N/A
+    Target ATime  : N/A
+    Target MTime  : N/A
+    File Size     : 0 bytes
+
+[Entry 4]
+  Stream Name   : 1
+  Access Count  : 1
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : win11ja114
+  Path (DestList): C:\Users\endoaki\Pictures\fujisan-momiji1.jpeg
+  [LNK Info]
+    Target Path   : C:\Users\endoaki\Pictures\fujisan-momiji1.jpeg
+    Drive Type    : Fixed
+    Drive Serial  : AA6783A8
+    Target CTime  : 2026-11-27 02:05:38 UTC
+    Target ATime  : 2026-12-09 06:52:22 UTC
+    Target MTime  : 2026-11-25 00:24:24 UTC
+    File Size     : 805552 bytes
+

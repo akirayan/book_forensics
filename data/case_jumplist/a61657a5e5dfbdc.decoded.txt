@@ -16,9 +16,9 @@
     Target Path   : C:\Users\endoaki\Desktop\新規 テキスト ドキュメント.txt
     Drive Type    : Fixed
     Drive Serial  : AA6783A8
-    Target CTime  : 2026-02-28 07:15:43 UTC
-    Target ATime  : 2026-02-28 07:15:43 UTC
-    Target MTime  : 2026-02-28 07:15:43 UTC
+    Target CTime  : 2026-11-30 07:09:45 UTC
+    Target ATime  : 2026-11-30 07:09:45 UTC
+    Target MTime  : 2026-11-30 07:09:45 UTC
     File Size     : 0 bytes
 
 [Entry 2]
@@ -26,14 +26,14 @@
   Access Count  : 1
   Last Modified : N/A
   Pin Status    : Unpinned
-  NetBIOS Name  : win11ja114
-  Path (DestList): C:\Users\endoaki\Downloads\test file.txt
+  NetBIOS Name  : N/A
+  Path (DestList): \\172.16.28.1\fileserver\cases\case_logon\console_logon_log.txt
   [LNK Info]
-    Target Path   : C:\Users\endoaki\Downloads\test file.txt
-    Drive Type    : Fixed
-    Drive Serial  : AA6783A8
-    Target CTime  : 2026-02-28 07:14:47 UTC
-    Target ATime  : 2026-02-28 07:14:47 UTC
-    Target MTime  : 2026-02-28 07:14:47 UTC
-    File Size     : 11 bytes
+    Target Path   : \\172.16.28.1\fileserver\cases\case_logon\console_logon_log.txt
+    Drive Type    : Unknown
+    Drive Serial  : 00000000
+    Target CTime  : 2026-11-25 05:01:38 UTC
+    Target ATime  : 2026-11-25 06:43:52 UTC
+    Target MTime  : 2026-11-25 06:43:51 UTC
+    File Size     : 3568 bytes
 

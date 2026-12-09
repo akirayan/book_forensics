@@ -2,11 +2,59 @@
   JumpList File : 5f7b5f1e01b83767.automaticDestinations-ms
   AppID         : 5f7b5f1e01b83767
   DestList Ver  : 6
-  Entry Count   : 2 (parsed: 2)
+  Entry Count   : 6 (parsed: 6)
 ==========================================================
 
 [Entry 1]
+  Stream Name   : 7
+  Access Count  : 1
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : win11ja114
+  Path (DestList): C:\Users\endoaki\Pictures\fujisan-night1.jpeg
+  [LNK Info]
+    Target Path   : C:\Users\endoaki\Pictures\fujisan-night1.jpeg
+    Drive Type    : Fixed
+    Drive Serial  : AA6783A8
+    Target CTime  : 2026-11-27 02:05:38 UTC
+    Target ATime  : 2026-12-09 06:52:32 UTC
+    Target MTime  : 2026-11-25 00:24:01 UTC
+    File Size     : 121755 bytes
+
+[Entry 2]
+  Stream Name   : 4
+  Access Count  : 3
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : win11ja114
+  Path (DestList): C:\Users\endoaki\Pictures\fujisan-momiji3.jpeg
+  [LNK Info]
+    Target Path   : C:\Users\endoaki\Pictures\fujisan-momiji3.jpeg
+    Drive Type    : Fixed
+    Drive Serial  : AA6783A8
+    Target CTime  : 2026-11-27 02:05:38 UTC
+    Target ATime  : 2026-12-09 06:52:29 UTC
+    Target MTime  : 2026-11-25 00:25:17 UTC
+    File Size     : 381718 bytes
+
+[Entry 3]
   Stream Name   : 2
+  Access Count  : 2
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : win11ja114
+  Path (DestList): C:\Users\endoaki\Pictures\fujisan-momiji1.jpeg
+  [LNK Info]
+    Target Path   : C:\Users\endoaki\Pictures\fujisan-momiji1.jpeg
+    Drive Type    : Fixed
+    Drive Serial  : AA6783A8
+    Target CTime  : 2026-11-27 02:05:38 UTC
+    Target ATime  : 2026-12-09 06:52:22 UTC
+    Target MTime  : 2026-11-25 00:24:24 UTC
+    File Size     : 805552 bytes
+
+[Entry 4]
+  Stream Name   : 6
   Access Count  : 1
   Last Modified : N/A
   Pin Status    : Unpinned
@@ -16,24 +64,40 @@
     Target Path   : C:\Users\endoaki\Desktop\新規 テキスト ドキュメント.txt
     Drive Type    : Fixed
     Drive Serial  : AA6783A8
-    Target CTime  : 2026-02-28 07:15:43 UTC
-    Target ATime  : 2026-02-28 07:15:43 UTC
-    Target MTime  : 2026-02-28 07:15:43 UTC
+    Target CTime  : 2026-12-09 06:36:31 UTC
+    Target ATime  : 2026-12-09 06:36:31 UTC
+    Target MTime  : 2026-12-09 06:36:31 UTC
     File Size     : 0 bytes
 
-[Entry 2]
-  Stream Name   : 1
+[Entry 5]
+  Stream Name   : 3
   Access Count  : 1
   Last Modified : N/A
   Pin Status    : Unpinned
   NetBIOS Name  : win11ja114
-  Path (DestList): C:\Users\endoaki\Downloads\test file.txt
+  Path (DestList): C:\Users\endoaki\Pictures\fujisan-momiji4.jpg
   [LNK Info]
-    Target Path   : C:\Users\endoaki\Downloads\test file.txt
+    Target Path   : C:\Users\endoaki\Pictures\fujisan-momiji4.jpg
     Drive Type    : Fixed
     Drive Serial  : AA6783A8
-    Target CTime  : 2026-02-28 07:14:47 UTC
-    Target ATime  : 2026-02-28 07:14:47 UTC
-    Target MTime  : 2026-02-28 07:14:47 UTC
-    File Size     : 11 bytes
+    Target CTime  : 2026-11-27 02:05:38 UTC
+    Target ATime  : 2026-11-27 02:09:08 UTC
+    Target MTime  : 2026-11-25 00:25:37 UTC
+    File Size     : 200325 bytes
+
+[Entry 6]
+  Stream Name   : 1
+  Access Count  : 1
+  Last Modified : N/A
+  Pin Status    : Unpinned
+  NetBIOS Name  : N/A
+  Path (DestList): \\172.16.28.1\fileserver\cases\case_logon\console_logon_log.txt
+  [LNK Info]
+    Target Path   : \\172.16.28.1\fileserver\cases\case_logon\console_logon_log.txt
+    Drive Type    : Unknown
+    Drive Serial  : 00000000
+    Target CTime  : 2026-11-25 05:01:38 UTC
+    Target ATime  : 2026-11-25 06:43:52 UTC
+    Target MTime  : 2026-11-25 06:43:51 UTC
+    File Size     : 3568 bytes
 
