@@ -445,6 +445,8 @@ static void build_idmap(FILE *fp, uint32_t page_size, uint32_t npages, IdMap *m)
 }
 
 /* OLE automation date(double, 1899-12-30 起点) -> ISO8601(UTC) */
+/* OLE オートメーション日付(double) -> ISO8601。SRUM の時刻は UTC なので gmtime で
+   変換し、末尾 Z を付ける(現地時間は呼び出し側で時差を足す。JST=UTC+9)。 */
 static void ole_to_iso(double ole, char *out, size_t n) {
     if (ole == 0.0) { if (n) out[0] = '\0'; return; }
     double days = ole - 25569.0;                /* 1899-12-30 -> 1970-01-01 = 25569日 */
