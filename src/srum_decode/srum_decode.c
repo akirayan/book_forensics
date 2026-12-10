@@ -4,9 +4,11 @@
  * 対象: C:\Windows\System32\sru\SRUDB.dat
  *       = ESE / JET Blue (Extensible Storage Engine) データベース。
  *
- * SRUM は「どのアプリが・いつ・どれだけ(CPU/IO/ネットワーク送受信)」を1時間刻みで
- * 約30〜60日ぶん記録する。中でも Network Data Usage テーブル(アプリ別の送受信バイト)は
- * データ持ち出し(exfiltration)の決定打になる。
+ * SRUM は「どのアプリが・いつ・どれだけ(CPU/IO/ネットワーク送受信)」を、稼働中およそ
+ * 60分ごとのスナップショットで約30〜60日ぶん記録する。中でも Network Data Usage テーブル
+ * (アプリ別の送受信バイト)はデータ持ち出し(exfiltration)の決定打になる。
+ * TimeStamp はスナップショットの実時刻(分精度・秒00、毎時00分ではない)。各スナップショットには
+ * アプリ別行に加え「総量(集計)行」(AppId=1/UserId=2)が1本入る(-n 既定では除外、--full で表示)。
  *
  * 方針: ライブラリ(libesedb 等)に頼らず、ESE を一から読む(車輪の再発明)。
  *       まずは DB ヘッダを解く。以降、ページ構造 → カタログ(MSysObjects) →
@@ -24,7 +26,8 @@
  *          srum_decode -p SRUDB.dat       # 全ページを走査してマップを表示(+種別集計)
  *          srum_decode -c SRUDB.dat       # カタログ=テーブル/列の定義を表示
  *          srum_decode -m SRUDB.dat       # IdMap=IdIndex -> アプリ名/SID
- *          srum_decode -n SRUDB.dat       # Network Data Usage を CSV(どのアプリが何バイト送受信)
+ *          srum_decode -n SRUDB.dat       # Network Data Usage を CSV(アプリ別。総量行は除外)
+ *          srum_decode -n --full SRUDB.dat # 総量(集計)行 #1/#2 も含める
  */
 
 #include <stdio.h>
@@ -455,11 +458,16 @@ static void ole_to_iso(double ole, char *out, size_t n) {
     strftime(out, n, "%Y-%m-%dT%H:%M:%SZ", &tmv);
 }
 
-/* Network Data Usage(FDP=30) を抽出して CSV 出力 */
-static void walk_netdata(FILE *fp, uint32_t page_size, uint32_t npages, const IdMap *m) {
+/* Network Data Usage(FDP=30) を抽出して CSV 出力
+   full=0: アプリ別の行だけ。SRUM が各スナップショットに1本だけ書く「総量(集計)行」
+           (AppId=1/UserId=2 の予約値。IdMap に実体なし=採番は3始まり)は除外する。
+           総量行は値が巨大でアプリ名も無いため、既定の調査ビューでは紛れになるからだ。
+   full=1(--full): 総量行も #1/#2 として含める。 */
+static void walk_netdata(FILE *fp, uint32_t page_size, uint32_t npages,
+                         const IdMap *m, int full) {
     uint8_t *pg = malloc(page_size);
     if (!pg) return;
-    unsigned long rows = 0;
+    unsigned long rows = 0, skipped = 0;
     printf("timestamp,app,user,bytes_sent,bytes_recvd\n");
     for (uint32_t p = 1; p <= npages; p++) {
         if (read_logical_page(fp, page_size, p, pg) != 0) break;
@@ -478,13 +486,12 @@ static void walk_netdata(FILE *fp, uint32_t page_size, uint32_t npages, const Id
             uint32_t userid = rd_le32(rec + 20);
             uint64_t sent   = rd_le64(rec + 40);
             uint64_t recv   = rd_le64(rec + 48);
+            /* 総量行(AppId=1)は既定で除外。--full のときだけ出す。 */
+            if (appid == 1 && !full) { skipped++; continue; }
             char tsb[32]; ole_to_iso(ts, tsb, sizeof(tsb));
             const char *app = idmap_get(m, appid);
             const char *usr = idmap_get(m, userid);
-            /* IdMap に無い ID は空にせず #<id> と出す。SRUM では AppId=1/UserId=2 が
-               実体を持たない予約値で、1時間に1本だけ現れる「その時間帯の総量(集計)行」
-               を成す(値は全アプリ合計以上)。空にすると総量行と採れなかった行が区別
-               できないため、生の参照 ID を残す。 */
+            /* IdMap に無い参照は空にせず #<id> と残す(総量行の #1/#2 や、万一の採り損ね)。 */
             char appbuf[24], usrbuf[24];
             if (!app) { snprintf(appbuf, sizeof appbuf, "#%u", appid); app = appbuf; }
             if (!usr) { snprintf(usrbuf, sizeof usrbuf, "#%u", userid); usr = usrbuf; }
@@ -493,23 +500,25 @@ static void walk_netdata(FILE *fp, uint32_t page_size, uint32_t npages, const Id
             rows++;
         }
     }
-    fprintf(stderr, "# %lu rows\n", rows);
+    if (skipped) fprintf(stderr, "# %lu rows (総量行 %lu 本を除外。--full で表示)\n", rows, skipped);
+    else         fprintf(stderr, "# %lu rows\n", rows);
     free(pg);
 }
 
 int main(int argc, char **argv) {
-    int do_pages = 0, do_catalog = 0, do_idmap = 0, do_netdata = 0;
+    int do_pages = 0, do_catalog = 0, do_idmap = 0, do_netdata = 0, do_full = 0;
     const char *path = NULL;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-p") == 0 || strcmp(argv[i], "--pages") == 0) do_pages = 1;
         else if (strcmp(argv[i], "-c") == 0 || strcmp(argv[i], "--catalog") == 0) do_catalog = 1;
         else if (strcmp(argv[i], "-m") == 0 || strcmp(argv[i], "--idmap") == 0) do_idmap = 1;
         else if (strcmp(argv[i], "-n") == 0 || strcmp(argv[i], "--netdata") == 0) do_netdata = 1;
+        else if (strcmp(argv[i], "--full") == 0) do_full = 1;
         else if (argv[i][0] == '-') { fprintf(stderr, "unknown option: %s\n", argv[i]); return 2; }
         else path = argv[i];
     }
     if (!path) {
-        fprintf(stderr, "Usage: %s [-p|-c|-m|-n] SRUDB.dat\n", argv[0]);
+        fprintf(stderr, "Usage: %s [-p|-c|-m|-n [--full]] SRUDB.dat\n", argv[0]);
         return 2;
     }
     argv[1] = (char *)path; /* 下流の既存コードが argv[1] を使うため */
@@ -552,7 +561,7 @@ int main(int argc, char **argv) {
     if (do_netdata) {
         IdMap m = { NULL, 0 };
         build_idmap(fp, page_size, (uint32_t)npages, &m);
-        walk_netdata(fp, page_size, (uint32_t)npages, &m);
+        walk_netdata(fp, page_size, (uint32_t)npages, &m, do_full);
         idmap_free(&m);
         fclose(fp);
         return 0;

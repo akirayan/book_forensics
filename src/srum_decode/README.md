@@ -35,10 +35,10 @@
 - [x] **第5段：Network Data Usage `{973F5D5C-…}`（FDP=30）のレコード抽出 → CSV** ← 完成（`-n`）
   - 固定列 TimeStamp@+8（DateTime=OLE日付 double → ISO8601）／AppId@+16／UserId@+20／
     BytesSent@+40（LongLong）／BytesRecvd@+48（LongLong）を取り、AppId/UserId を第4段の IdMap で解決。
-  - 出力：`timestamp,app,user,bytes_sent,bytes_recvd` の CSV（標準出力）。実機 2948 行。
+  - 出力：`timestamp,app,user,bytes_sent,bytes_recvd` の CSV（標準出力）。既定はアプリ別行のみ 2817 行。
   - 送信量でソートすると、ネットワーク保全（`ewfacquire.exe` 25.9GB）やメモリ採取（`DumpIt.exe` 4.3GB）など
     **大量送信したアプリが時系列で浮かぶ＝持ち出し（exfiltration）調査の決定打**。
-  - `#1`/`#2` 行（AppId=1/UserId=2、IdMap に実体なし＝欠番）は**その時間帯の通信総量**(1時間1本、全アプリ合計以上)。アプリ別集計時は `grep -v '"#1"'` で除外。
+  - SRUM は各スナップショットに**総量(集計)行**(`AppId=1`/`UserId=2`、IdMap に実体なし＝採番は3始まりで1・2は欠番)を1本書く。その時間帯の通信総量(全アプリ合計以上)で、`-n` 既定では**除外**し本数のみ stderr 表示。`--full` で含める(その参照は `#1`/`#2` と出す)。TimeStamp はスナップショット実時刻(分精度・秒00、毎時00分ではない)。
 
 ## ビルド / 使い方
 

@@ -31,7 +31,8 @@ srum_decode SRUDB.dat        # DB ヘッダ（署名・ページサイズ・状�
 srum_decode -p SRUDB.dat     # 全ページの B木マップ
 srum_decode -c SRUDB.dat     # カタログ=全テーブル/列の定義（Network Data Usage 等を特定）
 srum_decode -m SRUDB.dat     # IdMap=IdIndex -> アプリ名/SID
-srum_decode -n SRUDB.dat     # Network Data Usage を CSV（どのアプリが・いつ・何バイト）
+srum_decode -n SRUDB.dat        # Network Data Usage を CSV（アプリ別。総量行は除外）
+srum_decode -n --full SRUDB.dat # 総量(集計)行 #1/#2 も含める
 
 # 持ち出し調査の第一手: 送信バイト数で降順
 srum_decode -n SRUDB.dat | tail -n +2 | sort -t, -k4 -nr | head
@@ -41,11 +42,11 @@ srum_decode -n SRUDB.dat | tail -n +2 | sort -t, -k4 -nr | head
 （`DumpIt.exe` 約4.3GB）が送信量の上位に並ぶ。正規の大量転送だが、不正な持ち出しも
 同じ見え方で浮かぶ。
 
-出力の `#1`/`#2`（`AppId=1`/`UserId=2`）の行は採り損ねではなく、`SruDbIdMapTable` に
-実体を持たない予約値（表の採番は 3 から。1・2 は欠番）で、**その時間帯の通信総量**を表す
-集計行（1時間に1本・全アプリ合計以上）。まず総量行で異常な時間帯を特定し、その時間帯の
-名前つき行で犯人アプリを名指しする二段構えに使える。アプリ別に合計するときは
-`grep -v '"#1"'` で総量行を除外する。
+SRUM は各スナップショットに**総量(集計)行**を1本書く（`AppId=1`/`UserId=2` の予約値。
+`SruDbIdMapTable` の採番は 3 から始まり 1・2 は欠番）。これはその時間帯の通信総量（全アプリ
+合計以上）で、`-n` の既定では**除外**（本数のみ表示）、`--full` で `#1`/`#2` として含める。
+まず `--full` の総量行で異常な時間帯を特定し、その時間帯のアプリ別行で犯人アプリを名指しする
+二段構えに使える。なお TimeStamp はスナップショットの実時刻（分精度・秒00、毎時00分ではない）。
 
 ## SHA-256
 
