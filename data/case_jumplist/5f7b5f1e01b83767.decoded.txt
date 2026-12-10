@@ -1,6 +1,6 @@
 ==========================================================
   JumpList File : 5f7b5f1e01b83767.automaticDestinations-ms
-  AppID         : 5f7b5f1e01b83767 (Explorer, recent files)
+  AppID         : 5f7b5f1e01b83767 (Explorer, files)
   DestList Ver  : 6
   Entry Count   : 6 (parsed: 6)
 ==========================================================
