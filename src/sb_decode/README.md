@@ -12,13 +12,13 @@ sb_decode は **`regf_decode` の出力を標準入力で受け取って**、そ
 ## 二段パイプライン
 
 ```bash
-# NTUSER.DAT のデスクトップ系 ShellBags
+# NTUSER.DAT のデスクトップ系 ShellBags（source 列は自動判定で NTUSER）
 regf_decode -f -p "/ROOT/Software/Microsoft/Windows/Shell/BagMRU" NTUSER.DAT \
-  | sb_decode --source NTUSER
+  | sb_decode
 
 # UsrClass.DAT（ルートは <SID>_Classes）。BagMRU ルートは自動判定するので -p はそこまで辿れば良い
 regf_decode -f -p "/<SID>_Classes/Local Settings/Software/Microsoft/Windows/Shell/BagMRU" UsrClass.DAT \
-  | sb_decode --source UsrClass
+  | sb_decode
 ```
 
 - **`-f` 必須**：ShellBags の PIDL は 32 バイトを超える。`-f`（全バイナリ）が無いと途中で切れる
@@ -38,26 +38,29 @@ make clean
 ## 使い方
 
 ```
-… | sb_decode [--source LABEL] [-v [-t TYPE]] [--header]
-   sb_decode -i <regf_output.txt> [--source LABEL]
+… | sb_decode [--source LABEL] [--header] [-v]
+   sb_decode <regf_output.txt> [--source LABEL] [--header]
 
-  --source LABEL   CSV の Source 列（例: NTUSER / UsrClass）
-  -i FILE          regf_decode 出力をファイルから読む（既定: 標準入力）
+  [FILE]           regf_decode 出力をこのファイルから読む（既定: 標準入力）
+  --source LABEL   CSV の source 列を明示指定（既定: BagMRU パスから NTUSER/UsrClass を自動判定）
   --header         CSV ヘッダ行を出す
   -v               詳細（Shell Item の hex ダンプを stderr へ）
-  -t TYPE          -v 時、指定 type（0x1F/0x2F/0x31/0x32…）のみダンプ
 ```
 
-CSV 列：
+パイプもファイル名も無い（端末に直結）か、入力が空のときは使い方を表示して終わる。
+
+CSV 列（ヘッダは小文字・空白なし、タイムスタンプ等は裸、`decoded_path` のみ引用符）：
 
 ```
-MRU Time, Accessed, Modified, Created, MFT Ref, Source, "ShellBag", Decoded Path, BagMRU Path
+mru_time,accessed,modified,created,mft_ref,source,kind,decoded_path,bagmru_path
 ```
 
-- **MRU Time**：その BagMRU キーの最終書き込み時刻（＝そのフォルダが最後に開かれた時刻の目安）。
-- **Accessed/Modified/Created**：Shell Item 内の FAT/NTFS タイムスタンプ（フォルダ自身の時刻）。
-- **MFT Ref**：BEEF0004 拡張が持つ MFT エントリ参照（外部媒体のフォルダ特定に効く）。
-- **Decoded Path**：`My Computer\C:\Users\…` と復元したパス。**BagMRU Path**：`Desktop\0\2\1` 形式。
+- **mru_time**：その BagMRU キーの最終書き込み時刻（＝そのフォルダが最後に開かれた時刻の目安）。ISO8601・UTC・FILETIME（100ns）。
+- **accessed/modified/created**：Shell Item 内の FAT/NTFS タイムスタンプ（フォルダ自身の時刻）。ISO8601・UTC・FAT は2秒精度。
+- **mft_ref**：BEEF0004 拡張が持つ MFT エントリ参照（外部媒体のフォルダ特定に効く）。
+- **source**：由来ハイブ（`NTUSER` / `UsrClass`）。2本の CSV を `cat｜sort` で束ねたとき行の出所を見分ける。
+- **decoded_path**：`My Computer\C:\Users\…` と復元したパス（空白を含みうるので引用符付き）。**bagmru_path**：`Desktop\0\2\1` 形式。
+- すべて UTC。他ツール出力と `cat｜sort` しやすいよう、タイムスタンプに引用符・` UTC` 接尾辞は付けない。
 
 ## ソース構成
 

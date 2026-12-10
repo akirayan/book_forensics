@@ -75,7 +75,7 @@ static void __attribute__((unused)) filetime_to_str(uint64_t ft, char *buf, size
     time_t   t        = (time_t)unix_sec;
     struct tm *tm     = gmtime(&t);
     if (!tm) { snprintf(buf, buflen, "Invalid"); return; }
-    strftime(buf, buflen, "%Y-%m-%d %H:%M:%S UTC", tm);
+    strftime(buf, buflen, "%Y-%m-%dT%H:%M:%S", tm);
 }
 /* TODO v02: Shell Item拡張ブロックのNTFSタイムスタンプ解析で使用 */
 #pragma GCC diagnostic ignored "-Wunused-function"
@@ -107,7 +107,7 @@ static void fattime_to_str(uint16_t date, uint16_t time_val,
         hour > 23 || min > 59 || sec > 59) {
         snprintf(buf, buflen, "N/A"); return;
     }
-    snprintf(buf, buflen, "%04d-%02d-%02d %02d:%02d:%02d UTC",
+    snprintf(buf, buflen, "%04d-%02d-%02dT%02d:%02d:%02d",
              year, month, day, hour, min, sec);
 }
 
@@ -1082,7 +1082,9 @@ void emit_csv(const char *mru_time,
                      const char *decoded_path,
                      const char *bagmru_path)
 {
-    printf("\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"ShellBag\",\"%s\",\"%s\"\n",
+    /* タイムスタンプ等は裸（他ツール出力と cat|sort しやすいように）。
+     * decoded_path のみ空白・稀にカンマを含みうるので引用符で囲む。 */
+    printf("%s,%s,%s,%s,%s,%s,ShellBag,\"%s\",%s\n",
            mru_time, accessed_time, modified_time, created_time, mft_ref,
            source, decoded_path, bagmru_path);
 }

@@ -1,25 +1,24 @@
 /*
  * main.c — sb_decode（ShellBags パーサ、第2段）
  *
- * regf_decode の出力を標準入力（または -i FILE）で受け取り、BagMRU ツリーを
+ * regf_decode の出力を標準入力（または引数のファイル名）で受け取り、BagMRU ツリーを
  * 復元して Shell Item をデコードし、CSV を出力する。
  *
  * 使い方:
- *   regf_decode -f -p "/ROOT/Software/Microsoft/Windows/Shell/BagMRU" NTUSER.DAT \
- *     | sb_decode --source NTUSER
- *   regf_decode -f -p "/ROOT/Local Settings/Software/Microsoft/Windows/Shell/BagMRU" UsrClass.DAT \
- *     | sb_decode --source UsrClass
+ *   regf_decode -f -p "/ROOT/Software/Microsoft/Windows/Shell/BagMRU" NTUSER.DAT | sb_decode
+ *   sb_decode <regf_output.txt>                 # パイプの代わりにファイル名を直接渡す
  *
- *   -i FILE        regf_decode 出力をファイルから読む（既定: 標準入力）
- *   --source LABEL CSV の Source 列（既定: ""）
- *   --header       CSV ヘッダ行を出す
- *   -v             詳細（Shell Item の hex ダンプを stderr へ）
- *   -t TYPE        -v 時、指定 type のみダンプ
+ *   [FILE]          regf_decode 出力をこのファイルから読む（既定: 標準入力）
+ *   --source LABEL  CSV の source 列を明示指定
+ *                   （既定: BagMRU パスから NTUSER / UsrClass を自動判定）
+ *   --header        CSV ヘッダ行を出す
+ *   -v              詳細（Shell Item の hex ダンプを stderr へ）
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "sb_main.h"
 #include "sb_item.h"
@@ -29,6 +28,15 @@ int g_verbose   = 0;
 int g_dump_type = -1;
 
 static const char *g_source = "";
+static int g_source_set = 0;   /* --source で明示指定されたか（未指定なら自動判定） */
+
+static void usage(const char *prog)
+{
+    fprintf(stderr,
+        "usage: regf_decode -f -p <BagMRU> <hive> | %s [--source LABEL] [--header] [-v]\n"
+        "       %s <regf_output.txt> [--source LABEL] [--header]\n",
+        prog, prog);
+}
 
 /* vname が数字のみか */
 static int is_numeric(const char *s)
@@ -87,8 +95,13 @@ static void walk(const sb_table_t *t, const sb_node_t *node,
         if (!decoded || item_name[0] == '\0') continue;
 
         char new_decoded[MAX_PATH_LEN];
-        if (decoded_path[0] == '\0')
+        size_t dp_len = strlen(decoded_path);
+        /* 区切り '\' は、親が既に '\' で終わる（ドライブ "C:\"）か、子が '\' で始まる
+         * （UNC "\\host\share"）ときは足さない。二重・三重バックスラッシュを防ぐ。 */
+        if (dp_len == 0)
             snprintf(new_decoded, sizeof(new_decoded), "%s", item_name);
+        else if (decoded_path[dp_len - 1] == '\\' || item_name[0] == '\\')
+            snprintf(new_decoded, sizeof(new_decoded), "%s%s", decoded_path, item_name);
         else
             snprintf(new_decoded, sizeof(new_decoded), "%s\\%s", decoded_path, item_name);
 
@@ -114,23 +127,26 @@ int main(int argc, char *argv[])
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-v")) {
             g_verbose = 1;
-        } else if (!strcmp(argv[i], "-t") && i + 1 < argc) {
-            g_dump_type = (int)strtol(argv[++i], NULL, 0);
         } else if (!strcmp(argv[i], "--source") && i + 1 < argc) {
             g_source = argv[++i];
-        } else if (!strcmp(argv[i], "-i") && i + 1 < argc) {
-            infile = argv[++i];
+            g_source_set = 1;
         } else if (!strcmp(argv[i], "--header")) {
             header = 1;
         } else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) {
-            fprintf(stderr,
-                "usage: regf_decode -f -p <BagMRU> <hive> | %s [--source LABEL] [-v [-t TYPE]] [--header]\n"
-                "       %s -i <regf_output.txt> [--source LABEL]\n", argv[0], argv[0]);
+            usage(argv[0]);
             return 1;
+        } else if (argv[i][0] != '-' && !infile) {
+            infile = argv[i];            /* 位置引数＝入力ファイル名 */
         } else {
             fprintf(stderr, "unknown arg: %s\n", argv[i]);
             return 1;
         }
+    }
+
+    /* パイプもファイル名も無い（端末に直結）なら使い方を出して終わる */
+    if (!infile && isatty(fileno(stdin))) {
+        usage(argv[0]);
+        return 1;
     }
 
     FILE *fp = stdin;
@@ -144,6 +160,13 @@ int main(int argc, char *argv[])
     sb_load(&t, fp);
     if (infile) fclose(fp);
 
+    /* 入力が空（パイプに何も来なかった等）＝1行も解析できなかったら使い方を出す */
+    if (!t.head) {
+        usage(argv[0]);
+        sb_table_free(&t);
+        return 1;
+    }
+
     if (t.truncated)
         fprintf(stderr,
             "# warning: 値が切り詰められています。regf_decode は -f 付きで実行してください。\n");
@@ -154,9 +177,18 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    /* --source 未指定なら BagMRU のキーパスから NTUSER / UsrClass を自動判定する。
+     * UsrClass は "<SID>_Classes/Local Settings/..." 配下、NTUSER は "/ROOT/Software/..." 配下。 */
+    if (!g_source_set) {
+        if (strstr(t.bagmru_root, "_Classes") || strstr(t.bagmru_root, "Local Settings"))
+            g_source = "UsrClass";
+        else
+            g_source = "NTUSER";
+    }
+
     if (header)
-        printf("\"MRU Time\",\"Accessed\",\"Modified\",\"Created\",\"MFT Ref\","
-               "\"Source\",\"Kind\",\"Decoded Path\",\"BagMRU Path\"\n");
+        printf("mru_time,accessed,modified,created,mft_ref,"
+               "source,kind,decoded_path,bagmru_path\n");
 
     walk(&t, sb_lookup(&t, t.bagmru_root), "", "", 0);
 
