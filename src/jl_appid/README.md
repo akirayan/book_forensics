@@ -28,12 +28,27 @@ make clean
 
 ## 使い方
 
+**パス/AUMID → AppID を計算（順方向）:**
+
 ```bash
 jl_appid "C:\Windows\System32\notepad.exe"
 jl_appid "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App"
 ```
 
 出力は `<AppID(ファイル名形)>  <入力>`。パスを与えると正規化後の文字列も表示する。
+
+**AppID → 既知アプリ名を逆引き（AutomaticDestinations のファイル名から「何のアプリ？」）:**
+
+```bash
+jl_appid a61657a5e5dfbdc                         # -> Notepad (Windows 11)
+jl_appid f01b4d95cf55d32a.automaticDestinations-ms   # 拡張子付きでも可
+jl_appid -f /path/to/appids.csv dd7c3b1adb1c168b # 別の appids.csv を指定
+```
+
+引数が16進のAppID（1〜16桁、`.automaticDestinations-ms` 等の拡張子付きも可）なら**逆引き**、
+それ以外（パス/AUMID）なら**計算**に自動で切り替わる。逆引きは ①内蔵の主要アプリ表 →
+②`appids.csv`（`-f` 指定、カレント、またはバイナリと同じディレクトリ）の順に探す。
+`make install` は `appids.csv` もバイナリ横に配備するので、`~/bin` からでも全量を引ける。
 
 ## 検証済みテストベクタ
 
