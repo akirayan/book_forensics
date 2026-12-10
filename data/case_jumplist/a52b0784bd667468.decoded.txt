@@ -8,7 +8,7 @@
 [Entry 1]
   Stream Name   : 4
   Access Count  : 1
-  Last Modified : N/A
+  Last Modified : 2026-12-09 06:52:32 UTC
   Pin Status    : Unpinned
   NetBIOS Name  : win11ja114
   Path (DestList): C:\Users\endoaki\Pictures\fujisan-night1.jpeg
@@ -24,7 +24,7 @@
 [Entry 2]
   Stream Name   : 3
   Access Count  : 1
-  Last Modified : N/A
+  Last Modified : 2026-12-09 06:52:29 UTC
   Pin Status    : Unpinned
   NetBIOS Name  : win11ja114
   Path (DestList): C:\Users\endoaki\Pictures\fujisan-momiji3.jpeg
@@ -40,7 +40,7 @@
 [Entry 3]
   Stream Name   : 2
   Access Count  : 1
-  Last Modified : N/A
+  Last Modified : 2026-12-09 06:52:24 UTC
   Pin Status    : Unpinned
   NetBIOS Name  : N/A
   Path (DestList): ms-photos:spareprocess-viewer
@@ -56,7 +56,7 @@
 [Entry 4]
   Stream Name   : 1
   Access Count  : 1
-  Last Modified : N/A
+  Last Modified : 2026-12-09 06:52:22 UTC
   Pin Status    : Unpinned
   NetBIOS Name  : win11ja114
   Path (DestList): C:\Users\endoaki\Pictures\fujisan-momiji1.jpeg

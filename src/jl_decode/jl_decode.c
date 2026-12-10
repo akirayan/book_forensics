@@ -774,8 +774,8 @@ typedef struct {
  * 0x48: NetBIOS name (ANSI 16 bytes)
  * 0x58: entry_id (4)  → Stream名
  * 0x5C: unknown (4)
- * 0x60: last_modified FILETIME (8)
- * 0x68: unknown (4)
+ * 0x60: unknown (4)  ← float様の値。FILETIMEではない
+ * 0x64: last_modified FILETIME (8)  ← V6の最終アクセス時刻(実データで確認)
  * 0x6C: unknown (4)  ← 順序カウンタ的な値
  * 0x70: unknown (4)
  * 0x74: access_count (4)
@@ -859,10 +859,10 @@ static int destlist_parse(const uint8_t *data, size_t size, DestList *dl)
             snprintf(e->stream_name, sizeof(e->stream_name),
                      "%u", e->entry_id);
 
-            /* last_modified FILETIME @ 0x60 */
+            /* last_modified FILETIME @ 0x64 (0x60はFILETIMEではない) */
             {
                 FileTime ft;
-                memcpy(&ft, data + offset + 0x60, 8);
+                memcpy(&ft, data + offset + 0x64, 8);
                 e->last_modified = filetime_to_timet(ft);
             }
 
@@ -995,6 +995,12 @@ static const struct appid_name APPID_NAMES[] = {
     { "f01b4d95cf55d32a", "Explorer, folders"      },
     { "1b4dd67f29cb1962", "explorer.exe"           },
     { "5f7b5f1e01b83767", "Explorer, recent files" },
+    { "fb3b0dbfee58fac8", "Microsoft Word"         },
+    { "b8ab77100df80ab2", "Microsoft Excel"        },
+    { "d00655d2aa12ff6d", "Microsoft PowerPoint"   },
+    { "d67eec451f4b0a17", "Microsoft Teams"        },
+    { "1bc392b8e104a00e", "Remote Desktop"         },
+    { "de48a32edcbe79e4", "Acrobat Reader DC"      },
     { NULL, NULL }
 };
 static const char *appid_name_lookup(const char *id)

@@ -15,7 +15,7 @@ LNK 解析ロジックは `lnk_decode.c` と同一のものを内蔵している
 - Mini Stream（既定 4096 バイト未満のストリーム）の読み出しと通常ストリームへのフォールバック
 - `DestList` のバージョン自動判定と解釈
   - **V1/3/4**（Windows 7〜10 初期）：可変長エントリ、Stream 名＝`Checksum` の16進
-  - **V6**（Windows 10 20H2 以降 / 11）：**固定 0xEA バイト**、Stream 名＝`EntryID` の10進
+  - **V6**（Windows 10 20H2 以降 / 11）：**可変長 0x82 + PathSize×2 + 4 バイト**、Stream 名＝`EntryID` の10進
 - 各エントリの `AccessCount`（アクセス回数）・`NetBIOSName`（コンピュータ名）・`LastModified` の取り出し
 - 番号ストリーム＝内蔵 LNK の解析（ターゲットパス・タイムスタンプ・ドライブ情報）
 - `knownfolder:{GUID}` 形式の Destin パスはそのまま保持（実パスは内蔵 LNK 側が優先）
@@ -27,7 +27,7 @@ LNK 解析ロジックは `lnk_decode.c` と同一のものを内蔵している
 ```
 main           ── CLI 解釈、ファイルを開く
   └ cfb_open       ── CFB ヘッダ検証 → FAT/MiniFAT 構築 → Directory 読み込み
-      └ destlist_parse ── DestList バージョン判定 → エントリ列挙(V1/3/4 可変長 / V6 固定)
+      └ destlist_parse ── DestList バージョン判定 → エントリ列挙(V1/3/4 と V6 いずれも可変長)
           └ cfb_get_stream ── エントリの Stream 名で番号ストリームを取得
               └ lnk_parse_buf  ── 内蔵 LNK パーサでメモリ上の LNK を解析
                   └ 出力       ── 詳細 / CSV
