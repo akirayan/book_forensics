@@ -6,7 +6,7 @@
 （アプリ別の送受信バイト）はデータ持ち出し（exfiltration）の決定打になる。
 
 目的は「ツールの出力を信じる」ことではなく、**ESE の構造を自分の手で解いて理解する**こと
-（`~/src/wheel_reinvention/` の方針＝車輪の再発明）。フォレンジック本の SRUM 章（第6部）で使う。
+（`~/src/wheel_reinvention/` の方針＝車輪の再発明）。フォレンジック本の SRUM 章（第7部「実行の痕跡」）で使う。
 
 ## 進捗
 
@@ -18,7 +18,7 @@
   - ページヘッダ40B（0x18=FDP／0x1C=avail_size／0x20=avail_offset／0x22=tag数／0x24=flags）を解き、
     全論理ページのマップ（FDP・種別 root/leaf/branch/index/longvalue・タグ数・prev/next）を出す。
   - タグ数フィールドは上位ビットがフラグ（root/index で bit12 等）なので `page_size/4` 幅でマスク。
-- [x] **第3段：カタログ `MSysObjects`（FDP=2）からテーブル/列定義を引く** ← 現状ここ（`-c`）
+- [x] **第3段：カタログ `MSysObjects`（FDP=2）からテーブル/列定義を引く**
   - リーフタグ＝`[common_key_size:2][local_key_size:2][local_key][record]`、record＝
     `[last_fixed:1][last_var:1][var_off:2][固定データ][null bitmap][可変offset配列][可変データ]`。
     固定列は ObjidTable(1)/Type(2)/Id(3)/Coltyp(4)、Name は可変列128。
@@ -26,7 +26,7 @@
   - 実機で主要 SRUM テーブルを特定＝**Network Data Usage `{973F5D5C-…}`(FDP=30)**（列：TimeStamp・AppId・
     **BytesSent/BytesRecvd**＝exfil）、Application Resource Usage `{D10CA2FE-…FA89}`(21)、
     Network Connectivity `{DD6636C4-…}`(24)、`SruDbIdMapTable`(8)。
-- [x] **第4段：`SruDbIdMapTable`（FDP=8）の解決** ← 現状ここ（`-m`）
+- [x] **第4段：`SruDbIdMapTable`（FDP=8）の解決**
   - 列 IdType(UByte)@rec+4／IdIndex(Long)@rec+5／IdBlob(タグ付き列256)。タグ付きデータは
     offset の 0x4000 ビットが立つと先頭1バイトがフラグ（スキップする）。
   - IdType==3 は **SID**（`rev・authority(6B big-endian)・subauth×4B` を整形）、それ以外は **アプリ名**
