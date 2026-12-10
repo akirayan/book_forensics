@@ -38,6 +38,7 @@
   - 出力：`timestamp,app,user,bytes_sent,bytes_recvd` の CSV（標準出力）。実機 2948 行。
   - 送信量でソートすると、ネットワーク保全（`ewfacquire.exe` 25.9GB）やメモリ採取（`DumpIt.exe` 4.3GB）など
     **大量送信したアプリが時系列で浮かぶ＝持ち出し（exfiltration）調査の決定打**。
+  - `#1`/`#2` 行（AppId=1/UserId=2、IdMap に実体なし＝欠番）は**その時間帯の通信総量**(1時間1本、全アプリ合計以上)。アプリ別集計時は `grep -v '"#1"'` で除外。
 
 ## ビルド / 使い方
 

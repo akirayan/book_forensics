@@ -481,8 +481,14 @@ static void walk_netdata(FILE *fp, uint32_t page_size, uint32_t npages, const Id
             char tsb[32]; ole_to_iso(ts, tsb, sizeof(tsb));
             const char *app = idmap_get(m, appid);
             const char *usr = idmap_get(m, userid);
-            printf("%s,\"%s\",\"%s\",%llu,%llu\n", tsb,
-                   app ? app : "", usr ? usr : "",
+            /* IdMap に無い ID は空にせず #<id> と出す。SRUM では AppId=1/UserId=2 が
+               実体を持たない予約値で、1時間に1本だけ現れる「その時間帯の総量(集計)行」
+               を成す(値は全アプリ合計以上)。空にすると総量行と採れなかった行が区別
+               できないため、生の参照 ID を残す。 */
+            char appbuf[24], usrbuf[24];
+            if (!app) { snprintf(appbuf, sizeof appbuf, "#%u", appid); app = appbuf; }
+            if (!usr) { snprintf(usrbuf, sizeof usrbuf, "#%u", userid); usr = usrbuf; }
+            printf("%s,\"%s\",\"%s\",%llu,%llu\n", tsb, app, usr,
                    (unsigned long long)sent, (unsigned long long)recv);
             rows++;
         }
