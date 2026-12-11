@@ -74,3 +74,26 @@ echo Usage:   copy_from_vss.cmd ^<SourceFile^> ^<DestFile^>
 echo Example: copy_from_vss.cmd C:\Users\endoaki\NTUSER.DAT D:\Evidence\NTUSER.DAT
 echo.
 exit /b 1
+
+rem ============================================================================
+rem  Reference only: diskshadow.exe (Windows Server)
+rem  ---------------------------------------------------------------------------
+rem  On Windows Server the same job can be done with the built-in diskshadow.exe
+rem  driven by a script file. diskshadow is NOT present on Windows 10/11 client,
+rem  so this project does not use it; the sketch below is UNVERIFIED on this
+rem  book's client lab and is kept as a reference for Server environments only.
+rem
+rem      diskshadow /s make_shadow.txt
+rem
+rem  where make_shadow.txt contains:
+rem      set context clientaccessible
+rem      set metadata %TEMP%\vss.cab
+rem      begin backup
+rem      add volume C: alias src
+rem      create
+rem      expose %src% Z:
+rem      end backup
+rem
+rem  Then copy the target file out of Z:\... and release the shadow afterwards:
+rem      diskshadow /s delete_shadow.txt   (delete shadows exposed Z:)
+rem ============================================================================
