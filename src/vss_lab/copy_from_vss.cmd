@@ -34,8 +34,12 @@ mkdir "%WORK%" >nul 2>&1 || ( echo ERROR: Failed to create work directory. & exi
 net start VSS >nul 2>&1
 
 rem --- 1) create a shadow copy of the volume (PowerShell) ---
+rem     Paths are passed via environment variables (not embedded in single-quoted
+rem     PS strings) so a quote in a path cannot break or inject the command.
 rem     writes "<ShadowID> <DeviceObject>" to vss.txt
-powershell -NoProfile -Command "$r=(Get-WmiObject -List Win32_ShadowCopy).Create('%VOL%','ClientAccessible'); if($r.ReturnValue -ne 0){exit 1}; $s=Get-WmiObject Win32_ShadowCopy | Where-Object {$_.ID -eq $r.ShadowID}; ('{0} {1}' -f $s.ID,$s.DeviceObject) | Set-Content -Encoding ASCII -Path '%WORK%\vss.txt'"
+set "VSS_VOL=%VOL%"
+set "VSS_OUT=%WORK%\vss.txt"
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; try { $r=(Get-WmiObject -List Win32_ShadowCopy).Create($env:VSS_VOL,'ClientAccessible'); if($r.ReturnValue -ne 0){ Write-Error ('Create ReturnValue=' + $r.ReturnValue); exit 1 }; $s=Get-WmiObject Win32_ShadowCopy | Where-Object {$_.ID -eq $r.ShadowID}; if($null -eq $s){ Write-Error 'shadow instance not found after Create'; exit 1 }; ('{0} {1}' -f $s.ID,$s.DeviceObject) | Set-Content -Encoding ASCII -Path $env:VSS_OUT } catch { Write-Error $_; exit 1 }"
 if errorlevel 1 ( echo ERROR: Failed to create shadow copy. & rd /s /q "%WORK%" & exit /b 1 )
 
 set "SHADOWID="
@@ -52,7 +56,10 @@ mklink /d "%LINK%" "%DEV%\" >nul
 if errorlevel 1 ( echo ERROR: mklink failed. & goto cleanup )
 
 rem --- 3) copy the file out of the snapshot (PowerShell: copies Hidden+System) ---
-powershell -NoProfile -Command "Copy-Item -LiteralPath '%LINK%\%REL%' -Destination '%DST%' -Force"
+rem     -ErrorAction Stop + try/catch so a non-terminating error still returns 1.
+set "VSS_SRC=%LINK%\%REL%"
+set "VSS_DST=%DST%"
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; try { Copy-Item -LiteralPath $env:VSS_SRC -Destination $env:VSS_DST -Force } catch { Write-Error $_; exit 1 }"
 if errorlevel 1 ( echo ERROR: copy failed. & goto cleanup )
 if not exist "%DST%" ( echo ERROR: Destination file was not created. & goto cleanup )
 set "DSIZE=0"
@@ -64,7 +71,8 @@ set "RC=0"
 :cleanup
 rem --- remove the symlink (the link only), delete the shadow we created, clean up ---
 if exist "%LINK%" rmdir "%LINK%" >nul 2>&1
-if defined SHADOWID powershell -NoProfile -Command "Get-WmiObject Win32_ShadowCopy | Where-Object {$_.ID -eq '%SHADOWID%'} | ForEach-Object {[void]$_.Delete()}" >nul 2>&1
+if defined SHADOWID set "VSS_ID=%SHADOWID%"
+if defined SHADOWID powershell -NoProfile -Command "Get-WmiObject Win32_ShadowCopy | Where-Object {$_.ID -eq $env:VSS_ID} | ForEach-Object {[void]$_.Delete()}" >nul 2>&1
 rd /s /q "%WORK%" >nul 2>&1
 exit /b %RC%
 
