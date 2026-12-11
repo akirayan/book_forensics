@@ -1,0 +1,76 @@
+@echo off
+setlocal EnableExtensions
+rem ============================================================================
+rem  copy_from_vss.cmd - copy a locked file out of a fresh VSS snapshot.
+rem
+rem  Windows client (10/11) compatible. diskshadow.exe and "vssadmin create
+rem  shadow" are Server-only, so the snapshot is created/deleted with a short
+rem  PowerShell call (Win32_ShadowCopy), and the file is copied with PowerShell
+rem  Copy-Item (registry hives are Hidden+System; plain "copy" fails on them).
+rem  The symlink and orchestration are plain cmd. Run from an elevated prompt.
+rem  Lab use only.
+rem
+rem  Usage  : copy_from_vss.cmd <SourceFile> <DestFile>
+rem  Example: copy_from_vss.cmd C:\Users\endoaki\NTUSER.DAT D:\Evidence\NTUSER.DAT
+rem ============================================================================
+
+if "%~1"=="" goto usage
+if "%~2"=="" goto usage
+set "SRC=%~f1"
+set "DST=%~2"
+
+if "%SRC:~0,2%"=="\\" ( echo ERROR: UNC path is not supported: %SRC% & exit /b 1 )
+if not exist "%SRC%" ( echo ERROR: Source file not found: %SRC% & exit /b 1 )
+
+net session >nul 2>&1
+if errorlevel 1 ( echo ERROR: Administrator privileges are required. & exit /b 1 )
+
+set "VOL=%SRC:~0,3%"
+set "REL=%SRC:~3%"
+
+set "WORK=%TEMP%\VSS_%RANDOM%%RANDOM%"
+mkdir "%WORK%" >nul 2>&1 || ( echo ERROR: Failed to create work directory. & exit /b 1 )
+
+net start VSS >nul 2>&1
+
+rem --- 1) create a shadow copy of the volume (PowerShell) ---
+rem     writes "<ShadowID> <DeviceObject>" to vss.txt
+powershell -NoProfile -Command "$r=(Get-WmiObject -List Win32_ShadowCopy).Create('%VOL%','ClientAccessible'); if($r.ReturnValue -ne 0){exit 1}; $s=Get-WmiObject Win32_ShadowCopy | Where-Object {$_.ID -eq $r.ShadowID}; ('{0} {1}' -f $s.ID,$s.DeviceObject) | Set-Content -Encoding ASCII -Path '%WORK%\vss.txt'"
+if errorlevel 1 ( echo ERROR: Failed to create shadow copy. & rd /s /q "%WORK%" & exit /b 1 )
+
+set "SHADOWID="
+set "DEV="
+for /f "usebackq tokens=1,2" %%a in ("%WORK%\vss.txt") do ( set "SHADOWID=%%a" & set "DEV=%%b" )
+if not defined DEV ( echo ERROR: No shadow device returned. & rd /s /q "%WORK%" & exit /b 1 )
+echo [*] shadow: %DEV%
+
+set "LINK=%WORK%\mnt"
+set "RC=1"
+
+rem --- 2) symlink to the snapshot device (trailing backslash is required) ---
+mklink /d "%LINK%" "%DEV%\" >nul
+if errorlevel 1 ( echo ERROR: mklink failed. & goto cleanup )
+
+rem --- 3) copy the file out of the snapshot (PowerShell: copies Hidden+System) ---
+powershell -NoProfile -Command "Copy-Item -LiteralPath '%LINK%\%REL%' -Destination '%DST%' -Force"
+if errorlevel 1 ( echo ERROR: copy failed. & goto cleanup )
+if not exist "%DST%" ( echo ERROR: Destination file was not created. & goto cleanup )
+set "DSIZE=0"
+for %%F in ("%DST%") do set "DSIZE=%%~zF"
+if "%DSIZE%"=="0" ( echo ERROR: Destination file is empty. & goto cleanup )
+echo OK: %DST% ^(%DSIZE% bytes^)
+set "RC=0"
+
+:cleanup
+rem --- remove the symlink (the link only), delete the shadow we created, clean up ---
+if exist "%LINK%" rmdir "%LINK%" >nul 2>&1
+if defined SHADOWID powershell -NoProfile -Command "Get-WmiObject Win32_ShadowCopy | Where-Object {$_.ID -eq '%SHADOWID%'} | ForEach-Object {[void]$_.Delete()}" >nul 2>&1
+rd /s /q "%WORK%" >nul 2>&1
+exit /b %RC%
+
+:usage
+echo.
+echo Usage:   copy_from_vss.cmd ^<SourceFile^> ^<DestFile^>
+echo Example: copy_from_vss.cmd C:\Users\endoaki\NTUSER.DAT D:\Evidence\NTUSER.DAT
+echo.
+exit /b 1
