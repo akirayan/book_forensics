@@ -52,11 +52,11 @@ make clean
 CSV 列（ヘッダは小文字・空白なし、タイムスタンプ等は裸、`decoded_path` のみ引用符）：
 
 ```
-mru_time,accessed,modified,created,mft_ref,source,kind,decoded_path,bagmru_path
+mru_time,modified,accessed,created,mft_ref,source,kind,decoded_path,bagmru_path
 ```
 
 - **mru_time**：その BagMRU キーの最終書き込み時刻（＝そのフォルダが最後に開かれた時刻の目安）。ISO8601・UTC・FILETIME（100ns）。
-- **accessed/modified/created**：Shell Item 内の FAT/NTFS タイムスタンプ（フォルダ自身の時刻）。ISO8601・UTC・FAT は2秒精度。
+- **modified/accessed/created**：Shell Item 内の FAT/NTFS タイムスタンプ（フォルダ自身の時刻）。列順は M,A,C で mft_decode と同じ。ISO8601・UTC・FAT は2秒精度。
 - **mft_ref**：BEEF0004 拡張が持つ MFT エントリ参照（外部媒体のフォルダ特定に効く）。
 - **source**：由来ハイブ（`NTUSER` / `UsrClass`）。2本の CSV を `cat｜sort` で束ねたとき行の出所を見分ける。
 - **decoded_path**：`My Computer\C:\Users\…` と復元したパス（空白を含みうるので引用符付き）。**bagmru_path**：`Desktop\0\2\1` 形式。

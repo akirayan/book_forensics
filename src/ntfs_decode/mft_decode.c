@@ -215,7 +215,7 @@ static void ntfs_time_to_str(uint64_t ts, char *buf, size_t buflen) {
     struct tm *tm = gmtime(&t);
     if (!tm) { buf[0] = '\0'; return; }
     char base[32];
-    strftime(base, sizeof(base), "%Y-%m-%d %H:%M:%S", tm);
+    strftime(base, sizeof(base), "%Y-%m-%dT%H:%M:%S", tm);
     snprintf(buf, buflen, "%s.%07u", base, sub7);
 }
 
