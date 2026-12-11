@@ -25,19 +25,20 @@ ShellBags は「ユーザーがどのフォルダを・いつ開いたか」を�
 ## 使い方
 
 ```bash
-# NTUSER（デスクトップ/ネットワーク）
+# NTUSER（デスクトップ/ネットワーク）。source 列は BagMRU パスから自動判定
 regf_decode -f -p "/ROOT/Software/Microsoft/Windows/Shell/BagMRU" NTUSER.DAT \
-  | sb_decode --source NTUSER --header
+  | sb_decode --header
 
 # UsrClass（ドライブ内で開いたフォルダ）。<SID> は実データのもの
 SID=S-1-5-21-842971399-2517075446-1932419135-1001_Classes
 regf_decode -f -p "/$SID/Local Settings/Software/Microsoft/Windows/Shell/BagMRU" UsrClass.dat \
-  | sb_decode --source UsrClass
+  | sb_decode
 ```
 
 `-f`（全バイナリ）は必須（PIDL は 32 バイトを超える）。CSV 列は
-`MRU Time, Accessed, Modified, Created, MFT Ref, Source, Kind, Decoded Path, BagMRU Path`。
-`MRU Time`＝そのフォルダを開いた時刻（**UTC**）、`Accessed/Modified/Created`＝フォルダ自身の時刻。
+`mru_time, modified, accessed, created, mft_ref, source, kind, decoded_path, bagmru_path`
+（時刻は ISO8601・UTC、列順は M,A,C で `mft_decode` と同じ）。
+`mru_time`＝そのフォルダを開いた時刻（**UTC**）、`modified/accessed/created`＝フォルダ自身の時刻。
 
 ## SHA-256
 
