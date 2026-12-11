@@ -1,6 +1,6 @@
-# case_shellbags — ShellBags（NTUSER.DAT / UsrClass.dat）の検証データ（第6部 ShellBags 章）
+# case_shellbags — ShellBags（NTUSER.DAT / UsrClass.dat）の検証データ（ShellBags 章）
 
-書籍『デジタル・フォレンジックの原理』**第6部**の ShellBags ハンズオン用データ。
+書籍『デジタル・フォレンジックの原理』の ShellBags ハンズオン用データ。
 ShellBags は「ユーザーがどのフォルダを・いつ開いたか」を、`NTUSER.DAT` / `UsrClass.dat` の
 `…\Shell\BagMRU` 以下に ITEMIDLIST（PIDL）として残す。フォルダやドライブが削除された後も
 痕跡が残るのが特徴。解析は自作の二段パイプライン（`src/regf_decode` → `src/sb_decode`）で行う
@@ -38,7 +38,7 @@ regf_decode -f -p "/$SID/Local Settings/Software/Microsoft/Windows/Shell/BagMRU"
 `-f`（全バイナリ）は必須（PIDL は 32 バイトを超える）。CSV 列は
 `mru_time, modified, accessed, created, mft_ref, source, kind, decoded_path, bagmru_path`
 （時刻は ISO8601・UTC、列順は M,A,C で `mft_decode` と同じ）。
-`mru_time`＝そのフォルダを開いた時刻（**UTC**）、`modified/accessed/created`＝フォルダ自身の時刻。
+`mru_time`＝親を開いてそのフォルダが列挙された時刻（**UTC**・兄弟は同値）、`modified/accessed/created`＝フォルダ自身の時刻。
 
 ## SHA-256
 

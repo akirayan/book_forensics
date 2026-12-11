@@ -1,7 +1,7 @@
-# case_shellbags2 — ShellBags 統制実験の検証データ（第6部 ShellBags 章 49.2）
+# case_shellbags2 — ShellBags 統制実験の検証データ（ShellBags ハンズオンの章）
 
-書籍『デジタル・フォレンジックの原理』**第6部**の ShellBags ハンズオン、**49.2「自分で操作して
-データを取る（統制実験）」**用のデータ。`case_shellbags`（49.1 の公開データ）とは**別のデータ
+書籍『デジタル・フォレンジックの原理』の ShellBags ハンズオンの章、**「自分で操作して
+データを取る（統制実験）」の節**用のデータ。`case_shellbags`（同章前半の公開データ）とは**別のデータ
 セット**で、こちらは「どの操作が・どのハイブに・どの時刻で記録されるか」を**時刻の正解つき**で
 検証するためのもの。
 
@@ -50,9 +50,9 @@ mft_decode part1.img | grep -iE '\blab\b|alpha|bravo|charlie'
 `mru_time, modified, accessed, created, mft_ref, source, kind, decoded_path, bagmru_path`
 （時刻は ISO8601・UTC、列順は M,A,C で `mft_decode` と同じ）。
 
-要点：`mru_time`＝そのフォルダの子が列挙された操作時刻、`modified/accessed/created`＝フォルダ
+要点：`mru_time`＝親を開いてそのフォルダが列挙された時刻（兄弟は同値）、`modified/accessed/created`＝フォルダ
 自身の時刻の**スナップショット**（開いた時点で凍結）。`sb_decode` の `accessed` と `mft_decode`
-の `accessed` を比べると、ShellBags が「タイムカプセル」であることが分かる（本文 49.2 参照）。
+の `accessed` を比べると、ShellBags が「タイムカプセル」であることが分かる（本文の統制実験の節を参照）。
 
 ## SHA-256
 

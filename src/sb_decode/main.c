@@ -187,7 +187,7 @@ int main(int argc, char *argv[])
     }
 
     if (header)
-        printf("mru_time,accessed,modified,created,mft_ref,"
+        printf("mru_time,modified,accessed,created,mft_ref,"
                "source,kind,decoded_path,bagmru_path\n");
 
     walk(&t, sb_lookup(&t, t.bagmru_root), "", "", 0);
