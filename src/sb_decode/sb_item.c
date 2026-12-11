@@ -155,8 +155,8 @@ void dump_shell_item(const char *label, const char *vname,
          *   0x02 uint8   type
          *   0x03 uint8   unknown (flags?)
          *   0x04 uint32  file_size
-         *   0x08 uint16  modified_time (FATTime)
-         *   0x0A uint16  modified_date (FATDate)
+         *   0x08 uint16  modified_date (FATDate)
+         *   0x0A uint16  modified_time (FATTime)
          *   0x0C uint16  file_attributes
          *   0x0E char[]  short_name (ASCII NUL終端)
          */
@@ -173,24 +173,25 @@ void dump_shell_item(const char *label, const char *vname,
             fprintf(stderr, "#   [0x04] file_size     = 0x%08X (%u)\n", fsz, fsz);
         }
         if (size > 0x09) {
-            uint16_t fat_time = *(const uint16_t *)(data + 0x08);
-            uint16_t fat_date = *(const uint16_t *)(data + 0x0A);
-            /* FATTime: bits 15-11=hour, 10-5=min, 4-0=sec/2 */
-            int hour = (fat_time >> 11) & 0x1F;
-            int min  = (fat_time >>  5) & 0x3F;
-            int sec  = (fat_time & 0x1F) * 2;
+            /* FileEntry 0x08=FATDate(date), 0x0A=FATTime(time) -- libfwsi 準拠 */
+            uint16_t fat_date = *(const uint16_t *)(data + 0x08);
+            uint16_t fat_time = *(const uint16_t *)(data + 0x0A);
             /* FATDate: bits 15-9=year+1980, 8-5=month, 4-0=day */
             int year  = ((fat_date >> 9) & 0x7F) + 1980;
             int month = (fat_date >> 5) & 0x0F;
             int day   =  fat_date       & 0x1F;
+            /* FATTime: bits 15-11=hour, 10-5=min, 4-0=sec/2 */
+            int hour = (fat_time >> 11) & 0x1F;
+            int min  = (fat_time >>  5) & 0x3F;
+            int sec  = (fat_time & 0x1F) * 2;
             fprintf(stderr,
-                    "#   [0x08] modified_time = 0x%04X "
-                    "(hour=%d min=%d sec=%d)\n",
-                    fat_time, hour, min, sec);
-            fprintf(stderr,
-                    "#   [0x0A] modified_date = 0x%04X "
+                    "#   [0x08] modified_date = 0x%04X "
                     "(year=%d month=%d day=%d)\n",
                     fat_date, year, month, day);
+            fprintf(stderr,
+                    "#   [0x0A] modified_time = 0x%04X "
+                    "(hour=%d min=%d sec=%d)\n",
+                    fat_time, hour, min, sec);
         }
         if (size > 0x0D) {
             uint16_t attrs = *(const uint16_t *)(data + 0x0C);
@@ -334,11 +335,10 @@ static size_t beef0004_longname(const uint8_t *item, uint16_t item_size,
  *   +0x10: uint16   Unicode名への相対オフセット
  *   [ver>=7]
  *   +0x12: uint16   ローカライズ名オフセット
- *   +0x14: uint16   flags
  *   [ver>=8]
- *   +0x16: uint64   MFT File Reference
- *           下位48bit = MFT エントリ番号
- *           上位16bit = シーケンス番号
+ *   +0x14: uint32   MFT エントリ番号（LE）
+ *   +0x1A: uint16   MFT シーケンス番号（LE）
+ *           （詳細オフセットと実データ検証は beef0004_info 内のコメント参照）
  *
  * 注: MFT File Ref はそのフォルダが存在するファイルシステム（外付けSSDを含む）
  *     のMFTエントリを指す。C:ドライブのShellBagsに外付けSSDのフォルダが記録
@@ -1037,9 +1037,9 @@ int decode_shell_item(const uint8_t *item, uint16_t item_size,
      * offset 0x05 から格納されている。
      *
      * 実データ例:
-     *   21 00 C3 00 00 5C 5C 31 37 32 2E 31 36 2E 32 38 2E 31
-     *   5C 65 72 73 66 69 6C 65 73 65 72 76 65 72 00
-     *   → "\\172.16.28.1\ersfileserver"
+     *   1E 00 C3 00 00 5C 5C 31 37 32 2E 31 36 2E 32 38 2E 31
+     *   5C 66 69 6C 65 73 65 72 76 65 72 00
+     *   → "\\172.16.28.1\fileserver"
      *
      * サブフォルダのタイムスタンプは親ノードに BEEF0004 を持たないため
      * N/A となる。サブキー走査は継続する（item_name を返すことで保証）。
@@ -1083,8 +1083,9 @@ void emit_csv(const char *mru_time,
                      const char *bagmru_path)
 {
     /* タイムスタンプ等は裸（他ツール出力と cat|sort しやすいように）。
-     * decoded_path のみ空白・稀にカンマを含みうるので引用符で囲む。 */
+     * decoded_path のみ空白・稀にカンマを含みうるので引用符で囲む。
+     * 時刻は M,A,C 順（modified,accessed,created）＝mft_decode と同順。 */
     printf("%s,%s,%s,%s,%s,%s,ShellBag,\"%s\",%s\n",
-           mru_time, accessed_time, modified_time, created_time, mft_ref,
+           mru_time, modified_time, accessed_time, created_time, mft_ref,
            source, decoded_path, bagmru_path);
 }
